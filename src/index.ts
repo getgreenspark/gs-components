@@ -9,6 +9,7 @@ import GsTabs, { type TabItem } from './components/GsTabs.vue'
 import GsTag from './components/GsTag.vue'
 import GsDivider from './components/GsDivider.vue'
 import GsInput from './components/GsInput.vue'
+import GsDateInput from './components/GsDateInput.vue'
 import { RulesMixin } from './helpers/RulesMixin'
 import GsActionButton from './components/GsActionButton.vue'
 import type { ActionButtonItem } from './components/GsActionButton.vue'
@@ -37,6 +38,7 @@ declare module 'vue' {
     GsTag: (typeof import('./components/GsTag.vue'))['default']
     GsDivider: (typeof import('./components/GsDivider.vue'))['default']
     GsInput: (typeof import('./components/GsInput.vue'))['default']
+    GsDateInput: (typeof import('./components/GsDateInput.vue'))['default']
     RulesMixin: (typeof import('./helpers/RulesMixin.ts'))['RulesMixin']
     GsActionButton: (typeof import('./components/GsActionButton.vue'))['default']
     GsActionCard: (typeof import('./components/GsActionCard.vue'))['default']
@@ -57,6 +59,7 @@ export {
   GsTag,
   GsDivider,
   GsInput,
+  GsDateInput,
   RulesMixin,
   GsActionButton,
   type ActionButtonItem,
@@ -82,6 +85,7 @@ const components = {
   GsTag,
   GsDivider,
   GsInput,
+  GsDateInput,
   RulesMixin,
   GsActionButton,
   GsActionCard,

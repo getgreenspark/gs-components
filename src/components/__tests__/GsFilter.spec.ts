@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 
 import GsFilter, { type GsFilterCategory } from '../GsFilter.vue'
+import vuetify from '@/plugins/vuetify'
 
 const categories: GsFilterCategory[] = [
   { title: 'All', value: 'all' },
@@ -128,5 +130,80 @@ describe('GsFilter', () => {
 
       expect(scrollTo).toHaveBeenCalledWith({ left: 90 + 60 + 48 - 100, behavior: 'smooth' })
     })
+  })
+})
+
+describe('GsFilter with a date option', () => {
+  const periods: GsFilterCategory[] = [
+    { title: 'All time', value: 'all' },
+    { title: 'Custom', value: 'custom', date: 'range' },
+    { title: 'On', value: 'on', date: 'single' },
+  ]
+  // The calendar opens in an overlay that jsdom cannot place; render its content in line instead.
+  const VMenu = { props: ['modelValue'], template: '<div v-if="modelValue"><slot /></div>' }
+  const march = new Date('2026-03-01')
+  const june = new Date('2026-06-30')
+
+  function mountDates(props: Partial<InstanceType<typeof GsFilter>['$props']> = {}) {
+    return mount(GsFilter, {
+      props: { modelValue: 'all', categories: periods, ...props },
+      global: { plugins: [vuetify], stubs: { VMenu } },
+    })
+  }
+  const calendar = (wrapper: ReturnType<typeof mountDates>) =>
+    wrapper.findComponent({ name: 'VDatePicker' })
+
+  it('opens a calendar and selects the option only once both ends of the range are picked', async () => {
+    const wrapper = mountDates()
+
+    await wrapper.findAll('button')[1].trigger('click')
+    expect(calendar(wrapper).exists()).toBe(true)
+
+    calendar(wrapper).vm.$emit('update:modelValue', [march])
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(calendar(wrapper).exists()).toBe(true)
+
+    calendar(wrapper).vm.$emit('update:modelValue', [march, june])
+    await nextTick()
+    expect(wrapper.emitted('update:date')).toEqual([[[march, june]]])
+    expect(wrapper.emitted('update:modelValue')).toEqual([['custom']])
+    expect(calendar(wrapper).exists()).toBe(false)
+  })
+
+  it('selects a single date option with one date', async () => {
+    const wrapper = mountDates()
+
+    await wrapper.findAll('button')[2].trigger('click')
+    calendar(wrapper).vm.$emit('update:modelValue', march)
+    await nextTick()
+
+    expect(wrapper.emitted('update:date')).toEqual([[march]])
+    expect(wrapper.emitted('update:modelValue')).toEqual([['on']])
+  })
+
+  it('reopens the selected date option on its dates and only changes the dates', async () => {
+    const wrapper = mountDates({ modelValue: 'custom', date: [march, june] })
+
+    await wrapper.findAll('button')[1].trigger('click')
+    expect(calendar(wrapper).props('modelValue')).toEqual([march, june])
+
+    calendar(wrapper).vm.$emit('update:modelValue', [june, june])
+    await nextTick()
+
+    expect(wrapper.emitted('update:date')).toEqual([[[june, june]]])
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('passes the allowed dates to the calendar and marks the option as opening one', async () => {
+    const allowedDates = (date: unknown) => new Date(date as Date) <= june
+    const wrapper = mountDates({ allowedDates })
+    const option = wrapper.findAll('button')[1]
+
+    expect(option.attributes('aria-haspopup')).toBe('dialog')
+    await option.trigger('click')
+
+    expect(option.attributes('aria-expanded')).toBe('true')
+    expect(calendar(wrapper).props('allowedDates')).toBe(allowedDates)
   })
 })

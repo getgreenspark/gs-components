@@ -11,6 +11,8 @@ const dirname =
 export default defineConfig(
   mergeConfig(viteConfig, {
     test: {
+      // Vuetify components import their CSS, which Node cannot load; Vite transforms them instead.
+      server: { deps: { inline: ['vuetify'] } },
       extends: true,
       projects: [
         {
