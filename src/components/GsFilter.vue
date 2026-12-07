@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
 export interface GsFilterCategory {
   title: string
   value: string
@@ -29,10 +31,76 @@ function select(category: GsFilterCategory) {
   if (category.value === props.modelValue) return
   emit('update:modelValue', category.value)
 }
+
+// How much of the next option stays in view when the selected one is scrolled into view.
+const PEEK = 48
+
+const root = ref<HTMLElement | null>(null)
+const canScrollStart = ref(false)
+const canScrollEnd = ref(false)
+
+// A fade marks each edge that hides more options, so a cut-off bar does not look complete.
+function updateFades() {
+  const el = root.value
+  if (!el) return
+  canScrollStart.value = el.scrollLeft > 1
+  canScrollEnd.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+}
+
+function revealActive(behavior: ScrollBehavior) {
+  const el = root.value
+  const active = el?.querySelector<HTMLElement>('.gs-filter__option--active')
+  if (!el || !active) return
+  const start = active.offsetLeft
+  const end = start + active.offsetWidth
+  if (start < el.scrollLeft) {
+    el.scrollTo?.({ left: start - PEEK, behavior })
+  } else if (end > el.scrollLeft + el.clientWidth) {
+    el.scrollTo?.({ left: end + PEEK - el.clientWidth, behavior })
+  }
+}
+
+let resizeObserver: ResizeObserver | undefined
+
+onMounted(() => {
+  revealActive('auto')
+  updateFades()
+  if (typeof ResizeObserver !== 'undefined' && root.value) {
+    resizeObserver = new ResizeObserver(updateFades)
+    resizeObserver.observe(root.value)
+  }
+})
+
+onBeforeUnmount(() => resizeObserver?.disconnect())
+
+watch(
+  () => props.modelValue,
+  async () => {
+    await nextTick()
+    revealActive('smooth')
+  },
+)
+
+watch(
+  () => props.categories,
+  async () => {
+    await nextTick()
+    updateFades()
+  },
+)
 </script>
 
 <template>
-  <div :class="['gs-filter', `gs-filter--${variant}`]" role="group">
+  <div
+    ref="root"
+    :class="[
+      'gs-filter',
+      `gs-filter--${variant}`,
+      { 'gs-filter--fade-start': canScrollStart, 'gs-filter--fade-end': canScrollEnd },
+    ]"
+    role="group"
+    @scroll.passive="updateFades"
+  >
     <button
       v-for="category in categories"
       :key="category.value"
@@ -53,7 +121,10 @@ function select(category: GsFilterCategory) {
 .gs-filter {
   --gs-filter-track-bg: #e8e7e2;
   --gs-filter-color: var(--ui-dark-gray);
+  --gs-filter-fade: 48px;
 
+  // The offset parent of the options, so their offsetLeft is measured from the bar.
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -70,6 +141,24 @@ function select(category: GsFilterCategory) {
 
   &::-webkit-scrollbar {
     display: none;
+  }
+
+  &--fade-start {
+    mask-image: linear-gradient(to right, transparent, #000 var(--gs-filter-fade));
+  }
+
+  &--fade-end {
+    mask-image: linear-gradient(to left, transparent, #000 var(--gs-filter-fade));
+  }
+
+  &--fade-start.gs-filter--fade-end {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--gs-filter-fade),
+      #000 calc(100% - var(--gs-filter-fade)),
+      transparent
+    );
   }
 
   &--dark {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 
 import GsFilter, { type GsFilterCategory } from '../GsFilter.vue'
@@ -83,5 +83,50 @@ describe('GsFilter', () => {
       { 'data-icon': 'trees', 'data-active': 'true' },
       { 'data-icon': 'plastic', 'data-active': 'false' },
     ])
+  })
+
+  describe('when the options overflow the bar', () => {
+    function setBox(el: Element, box: Record<string, unknown>) {
+      for (const [key, value] of Object.entries(box)) {
+        Object.defineProperty(el, key, { configurable: true, value, writable: true })
+      }
+    }
+
+    it('fades only the edge that hides more options', async () => {
+      const wrapper = mountFilter()
+      const bar = wrapper.element
+      setBox(bar, { clientWidth: 100, scrollWidth: 300, scrollLeft: 0 })
+
+      await wrapper.trigger('scroll')
+      expect(wrapper.classes()).toContain('gs-filter--fade-end')
+      expect(wrapper.classes()).not.toContain('gs-filter--fade-start')
+
+      setBox(bar, { scrollLeft: 200 })
+      await wrapper.trigger('scroll')
+      expect(wrapper.classes()).toContain('gs-filter--fade-start')
+      expect(wrapper.classes()).not.toContain('gs-filter--fade-end')
+    })
+
+    it('does not fade a bar whose options all fit', async () => {
+      const wrapper = mountFilter()
+      setBox(wrapper.element, { clientWidth: 300, scrollWidth: 300, scrollLeft: 0 })
+
+      await wrapper.trigger('scroll')
+
+      expect(wrapper.classes()).not.toContain('gs-filter--fade-start')
+      expect(wrapper.classes()).not.toContain('gs-filter--fade-end')
+    })
+
+    it('scrolls a newly selected option fully into view, with a peek at the next one', async () => {
+      const wrapper = mountFilter()
+      const scrollTo = vi.fn()
+      setBox(wrapper.element, { clientWidth: 100, scrollWidth: 300, scrollLeft: 0, scrollTo })
+      setBox(wrapper.findAll('button')[1].element, { offsetLeft: 90, offsetWidth: 60 })
+
+      await wrapper.setProps({ modelValue: 'trees' })
+      await new Promise((resolve) => setTimeout(resolve))
+
+      expect(scrollTo).toHaveBeenCalledWith({ left: 90 + 60 + 48 - 100, behavior: 'smooth' })
+    })
   })
 })
