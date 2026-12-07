@@ -100,9 +100,6 @@ function select(category: GsFilterCategory) {
   line-height: 20px;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background-color 0.2s ease-in-out,
-    color 0.2s ease-in-out;
 
   &--active {
     background-color: var(--gs-filter-active-bg);
