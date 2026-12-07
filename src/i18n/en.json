@@ -10,5 +10,8 @@
     "array_min_length": "Please select at least {limit} items!",
     "positive_integer": "Please provide a positive integer!"
   },
-  "set_your_own": "Set your own"
+  "set_your_own": "Set your own",
+  "copy": "Copy",
+  "copied": "Copied",
+  "select_a_color": "Select a color"
 }

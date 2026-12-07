@@ -7,6 +7,8 @@ const dirname = typeof __dirname !== 'undefined' ? __dirname : path.dirname(file
 export default defineConfig(mergeConfig(viteConfig, {
     test: {
         extends: true,
+        // Vuetify ships .css imports that Node cannot load, so Vite transforms it for unit specs.
+        server: { deps: { inline: ['vuetify'] } },
         projects: [
             {
                 plugins: [
