@@ -63,7 +63,12 @@ function select(category: GsFilterCategory) {
   border-radius: 12px;
   background-color: var(--gs-filter-track-bg);
   overflow-x: auto;
-  scrollbar-width: thin;
+  // Still scrolls by trackpad, wheel or swipe; the bar itself shows no scrollbar.
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
   &--dark {
     --gs-filter-active-bg: var(--ui-black);

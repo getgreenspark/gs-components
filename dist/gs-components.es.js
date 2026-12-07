@@ -6738,7 +6738,7 @@ const Vc = M({
       ], 14, Qc))), 128))
     ], 2));
   }
-}), nd = /* @__PURE__ */ Ge(td, [["__scopeId", "data-v-e7aa4531"]]), id = Ae({
+}), nd = /* @__PURE__ */ Ge(td, [["__scopeId", "data-v-ff9fee5a"]]), id = Ae({
   name: "GsTabs",
   props: {
     tabs: {
