@@ -120,10 +120,11 @@ watch(() => props.categories, updateFades, { flush: 'post' })
 
   // The offset parent of the options, so their offsetLeft is measured from the bar.
   position: relative;
-  display: inline-flex;
+  // A block, so its margins collapse with the content around it like any page section.
+  display: flex;
   align-items: center;
   gap: 4px;
-  // As wide as its options, also inside a flex or grid parent that would stretch it.
+  // As wide as its options, also as a block or inside a flex or grid parent that would stretch it.
   width: fit-content;
   min-width: 0;
   max-width: 100%;
