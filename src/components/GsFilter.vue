@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 export interface GsFilterCategory {
   title: string
@@ -73,21 +73,14 @@ onMounted(() => {
 
 onBeforeUnmount(() => resizeObserver?.disconnect())
 
+// flush: 'post' measures the options after the DOM shows the new selection or list.
 watch(
   () => props.modelValue,
-  async () => {
-    await nextTick()
-    revealActive('smooth')
-  },
+  () => revealActive('smooth'),
+  { flush: 'post' },
 )
 
-watch(
-  () => props.categories,
-  async () => {
-    await nextTick()
-    updateFades()
-  },
-)
+watch(() => props.categories, updateFades, { flush: 'post' })
 </script>
 
 <template>
@@ -122,6 +115,8 @@ watch(
   --gs-filter-track-bg: #e8e7e2;
   --gs-filter-color: var(--ui-dark-gray);
   --gs-filter-fade: 48px;
+  --gs-filter-fade-start: 0px;
+  --gs-filter-fade-end: 0px;
 
   // The offset parent of the options, so their offsetLeft is measured from the bar.
   position: relative;
@@ -143,22 +138,23 @@ watch(
     display: none;
   }
 
-  &--fade-start {
-    mask-image: linear-gradient(to right, transparent, #000 var(--gs-filter-fade));
-  }
-
+  &--fade-start,
   &--fade-end {
-    mask-image: linear-gradient(to left, transparent, #000 var(--gs-filter-fade));
-  }
-
-  &--fade-start.gs-filter--fade-end {
     mask-image: linear-gradient(
       to right,
       transparent,
-      #000 var(--gs-filter-fade),
-      #000 calc(100% - var(--gs-filter-fade)),
+      #000 var(--gs-filter-fade-start),
+      #000 calc(100% - var(--gs-filter-fade-end)),
       transparent
     );
+  }
+
+  &--fade-start {
+    --gs-filter-fade-start: var(--gs-filter-fade);
+  }
+
+  &--fade-end {
+    --gs-filter-fade-end: var(--gs-filter-fade);
   }
 
   &--dark {
