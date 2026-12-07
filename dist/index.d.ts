@@ -1,6 +1,6 @@
 import { default as GsAlertBar } from './components/GsAlertBar.vue';
 import { default as GsButton } from './components/GsButton.vue';
-import { default as GsFilter } from './components/GsFilter.vue';
+import { default as GsFilter, GsFilterCategory } from './components/GsFilter.vue';
 import { default as GsTabs, TabItem } from './components/GsTabs.vue';
 import { default as GsTag } from './components/GsTag.vue';
 import { default as GsDivider } from './components/GsDivider.vue';
@@ -31,7 +31,7 @@ declare module 'vue' {
         GsLayoutCard: (typeof import('./components/GsLayoutCard.vue'))['default'];
     }
 }
-export { GsButton, GsAlertBar, GsFilter, GsTabs, type TabItem, GsTag, GsDivider, GsInput, RulesMixin, GsActionButton, type ActionButtonItem, GsActionCard, GsTooltip, GsPresetInput, GsSimpleTable, type SimpleTableColumn, type SimpleTableItem, GsLayoutCard, type GsLayoutCardVariant, type GsLayoutCardTitleTag, type GsLayoutCardTitleSize, type GsLayoutCardContentGap, type GsLayoutCardPadding, };
+export { GsButton, GsAlertBar, GsFilter, type GsFilterCategory, GsTabs, type TabItem, GsTag, GsDivider, GsInput, RulesMixin, GsActionButton, type ActionButtonItem, GsActionCard, GsTooltip, GsPresetInput, GsSimpleTable, type SimpleTableColumn, type SimpleTableItem, GsLayoutCard, type GsLayoutCardVariant, type GsLayoutCardTitleTag, type GsLayoutCardTitleSize, type GsLayoutCardContentGap, type GsLayoutCardPadding, };
 declare const GsComponents: {
     install(app: {
         component: (name: string, component: unknown) => unknown;

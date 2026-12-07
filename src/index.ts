@@ -4,7 +4,7 @@ import './assets/style/variables.css'
 
 import GsAlertBar from './components/GsAlertBar.vue'
 import GsButton from './components/GsButton.vue'
-import GsFilter from './components/GsFilter.vue'
+import GsFilter, { type GsFilterCategory } from './components/GsFilter.vue'
 import GsTabs, { type TabItem } from './components/GsTabs.vue'
 import GsTag from './components/GsTag.vue'
 import GsDivider from './components/GsDivider.vue'
@@ -51,6 +51,7 @@ export {
   GsButton,
   GsAlertBar,
   GsFilter,
+  type GsFilterCategory,
   GsTabs,
   type TabItem,
   GsTag,
