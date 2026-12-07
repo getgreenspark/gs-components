@@ -4,6 +4,9 @@ import './assets/style/variables.css'
 
 import GsAlertBar from './components/GsAlertBar.vue'
 import GsButton from './components/GsButton.vue'
+import GsCopyButton from './components/GsCopyButton.vue'
+import GsCodeBlock from './components/GsCodeBlock.vue'
+import GsColorPicker, { type GsColorMode } from './components/GsColorPicker.vue'
 import GsFilter, { type GsFilterCategory } from './components/GsFilter.vue'
 import GsTabs, { type TabItem } from './components/GsTabs.vue'
 import GsTag from './components/GsTag.vue'
@@ -32,6 +35,9 @@ declare module 'vue' {
   export interface GlobalComponents {
     GsButton: (typeof import('./components/GsButton.vue'))['default']
     GsAlertBar: (typeof import('./components/GsAlertBar.vue'))['default']
+    GsCopyButton: (typeof import('./components/GsCopyButton.vue'))['default']
+    GsCodeBlock: (typeof import('./components/GsCodeBlock.vue'))['default']
+    GsColorPicker: (typeof import('./components/GsColorPicker.vue'))['default']
     GsFilter: (typeof import('./components/GsFilter.vue'))['default']
     GsTabs: (typeof import('./components/GsTabs.vue'))['default']
     GsTag: (typeof import('./components/GsTag.vue'))['default']
@@ -52,6 +58,10 @@ export {
   GsAlertBar,
   GsFilter,
   type GsFilterCategory,
+  GsCopyButton,
+  GsCodeBlock,
+  GsColorPicker,
+  type GsColorMode,
   GsTabs,
   type TabItem,
   GsTag,
@@ -78,6 +88,9 @@ const components = {
   GsButton,
   GsAlertBar,
   GsFilter,
+  GsCopyButton,
+  GsCodeBlock,
+  GsColorPicker,
   GsTabs,
   GsTag,
   GsDivider,

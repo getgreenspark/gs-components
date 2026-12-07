@@ -49,9 +49,12 @@ import { GsButton } from '@getgreenspark/gs-components'
 
 ## Components
 
-| Component  | Description                     |
-|------------|---------------------------------|
-| `GsButton` | A customizable button component |
+| Component       | Description                                            |
+| --------------- | ------------------------------------------------------ |
+| `GsButton`      | A customizable button component                        |
+| `GsCopyButton`  | Copies text to the clipboard and confirms with a check |
+| `GsCodeBlock`   | Read-only code snippet with a title and a copy button  |
+| `GsColorPicker` | Colour field that opens a picker menu, with `v-model`  |
 
 More components and documentation coming soon.
 
