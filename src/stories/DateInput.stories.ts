@@ -36,7 +36,7 @@ const render: Story['render'] = (args) => ({
   setup() {
     return { args }
   },
-  template: `<div style="max-width: 320px"><GsDateInput v-bind="args" v-model="args.modelValue" /></div>`,
+  template: `<div style="width: 320px"><GsDateInput v-bind="args" v-model="args.modelValue" /></div>`,
 })
 
 export const SingleDate: Story = {
