@@ -6715,7 +6715,7 @@ const Vc = M({
   setup(e, { emit: t }) {
     const n = e, i = t;
     function r(a) {
-      a.disabled || a.value === n.modelValue || i("update:modelValue", a.value);
+      a.value !== n.modelValue && i("update:modelValue", a.value);
     }
     return (a, o) => (U(), Q("div", {
       class: G(["gs-filter", `gs-filter--${a.variant}`]),
@@ -6738,7 +6738,7 @@ const Vc = M({
       ], 14, Qc))), 128))
     ], 2));
   }
-}), nd = /* @__PURE__ */ Ge(td, [["__scopeId", "data-v-eefb1f76"]]), id = Ae({
+}), nd = /* @__PURE__ */ Ge(td, [["__scopeId", "data-v-e7aa4531"]]), id = Ae({
   name: "GsTabs",
   props: {
     tabs: {

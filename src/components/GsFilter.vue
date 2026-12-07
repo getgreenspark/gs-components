@@ -26,7 +26,7 @@ defineSlots<{
 }>()
 
 function select(category: GsFilterCategory) {
-  if (category.disabled || category.value === props.modelValue) return
+  if (category.value === props.modelValue) return
   emit('update:modelValue', category.value)
 }
 </script>
@@ -51,10 +51,13 @@ function select(category: GsFilterCategory) {
 
 <style lang="scss" scoped>
 .gs-filter {
+  --gs-filter-track-bg: #e8e7e2;
+  --gs-filter-color: var(--ui-dark-gray);
+
   display: inline-flex;
-  flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
+  min-width: 0;
   max-width: 100%;
   padding: 4px;
   border-radius: 12px;
@@ -63,16 +66,12 @@ function select(category: GsFilterCategory) {
   scrollbar-width: thin;
 
   &--dark {
-    --gs-filter-track-bg: #e8e7e2;
-    --gs-filter-color: var(--ui-dark-gray);
     --gs-filter-active-bg: var(--ui-black);
     --gs-filter-active-color: var(--ui-white);
     --gs-filter-active-shadow: none;
   }
 
   &--light {
-    --gs-filter-track-bg: #e8e7e2;
-    --gs-filter-color: var(--ui-dark-gray);
     --gs-filter-active-bg: var(--grey-scale-0);
     --gs-filter-active-color: var(--ui-black);
     --gs-filter-active-shadow: 0 1px 3px rgb(0 0 0 / 12%);
