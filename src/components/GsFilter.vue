@@ -57,6 +57,8 @@ function select(category: GsFilterCategory) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  // As wide as its options, also inside a flex or grid parent that would stretch it.
+  width: fit-content;
   min-width: 0;
   max-width: 100%;
   padding: 4px;
