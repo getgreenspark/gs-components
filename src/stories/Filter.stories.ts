@@ -27,6 +27,11 @@ const meta: Meta<typeof GsFilter> = {
       options: ['dark', 'light'],
       description: 'Colour of the selected pill: `dark` (black, white text) or `light` (white).',
     },
+    loading: {
+      control: 'boolean',
+      description:
+        'Shows a placeholder pill per category (three without categories) until the options are known.',
+    },
   },
 }
 
@@ -117,6 +122,15 @@ export const ActiveColour: Story = {
       { title: 'Plastic', value: 'plastic', activeColor: '#2e3a8c' },
       { title: 'Carbon', value: 'carbon', activeColor: '#8f6c11' },
     ],
+  },
+  render,
+}
+
+export const Loading: Story = {
+  args: {
+    modelValue: 'all',
+    categories,
+    loading: true,
   },
   render,
 }

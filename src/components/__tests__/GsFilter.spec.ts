@@ -129,4 +129,23 @@ describe('GsFilter', () => {
       expect(scrollTo).toHaveBeenCalledWith({ left: 90 + 60 + 48 - 100, behavior: 'smooth' })
     })
   })
+
+  it('shows a placeholder per option while loading, and no options to pick', async () => {
+    const wrapper = mountFilter({ loading: true })
+
+    expect(wrapper.attributes('aria-busy')).toBe('true')
+    expect(wrapper.findAll('button')).toHaveLength(0)
+    expect(wrapper.findAll('.gs-filter__option--placeholder')).toHaveLength(categories.length)
+
+    await wrapper.setProps({ loading: false })
+
+    expect(wrapper.attributes('aria-busy')).toBeUndefined()
+    expect(wrapper.findAll('button')).toHaveLength(categories.length)
+  })
+
+  it('holds the place with three placeholders before the options are known', () => {
+    const wrapper = mountFilter({ loading: true, categories: [] })
+
+    expect(wrapper.findAll('.gs-filter__option--placeholder')).toHaveLength(3)
+  })
 })
