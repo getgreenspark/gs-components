@@ -12329,7 +12329,7 @@ const Ei = (e) => {
       _: 1
     }));
   }
-}), og = /* @__PURE__ */ Ge(lg, [["__scopeId", "data-v-dc71dcc5"]]), sg = ["disabled", "aria-pressed", "aria-label", "title", "onClick"], ug = {
+}), og = /* @__PURE__ */ Ge(lg, [["__scopeId", "data-v-bc7772c6"]]), sg = ["disabled", "aria-pressed", "aria-label", "title", "onClick"], ug = {
   key: 0,
   class: "gs-filter__title"
 }, wl = 48, cg = /* @__PURE__ */ Te({
