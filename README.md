@@ -56,7 +56,7 @@ import { GsButton } from '@getgreenspark/gs-components'
 | `GsCodeBlock`   | Read-only code snippet with a title and a copy button  |
 | `GsColorPicker` | Colour field that opens a picker menu, with `v-model`  |
 | `GsSelect`      | Compact 40px select for filter rows (wraps v-select)   |
-| `GsFilter`      | Segmented filter bar; `icon-only` shows just icons     |
+| `GsFilter`      | Segmented filter bar with icons and variants           |
 
 More components and documentation coming soon.
 

@@ -25,8 +25,6 @@ const props = withDefaults(
     /** Which days the date option's calendar offers. */
     allowedDates?: (date: unknown) => boolean
     loading?: boolean
-    // Show only each option's icon slot; the title becomes the option's accessible name and tooltip.
-    iconOnly?: boolean
   }>(),
   {
     variant: 'dark',
@@ -35,7 +33,6 @@ const props = withDefaults(
     maxDate: undefined,
     allowedDates: undefined,
     loading: false,
-    iconOnly: false,
   },
 )
 
@@ -170,7 +167,6 @@ watch(
     :class="[
       'gs-filter',
       `gs-filter--${variant}`,
-      { 'gs-filter--icon-only': iconOnly },
       { 'gs-filter--fade-start': canScrollStart, 'gs-filter--fade-end': canScrollEnd },
     ]"
     role="group"
@@ -185,7 +181,7 @@ watch(
         aria-hidden="true"
       >
         <slot name="icon" :category="category" :active="false" />
-        <span v-if="!iconOnly" class="gs-filter__title">{{ category.title }}</span>
+        <span class="gs-filter__title">{{ category.title }}</span>
       </span>
     </template>
     <template v-else>
@@ -202,8 +198,6 @@ watch(
         "
         :disabled="category.disabled"
         :aria-pressed="category.value === modelValue"
-        :aria-label="iconOnly ? category.title : undefined"
-        :title="iconOnly ? category.title : undefined"
         :aria-haspopup="category.date ? 'dialog' : undefined"
         :aria-expanded="category.date ? calendarCategory?.value === category.value : undefined"
         @click="select(category, $event)"
@@ -217,7 +211,7 @@ watch(
             size="18"
           />
         </slot>
-        <span v-if="!iconOnly" class="gs-filter__title">{{ category.title }}</span>
+        <span class="gs-filter__title">{{ category.title }}</span>
       </button>
     </template>
     <v-menu
@@ -352,13 +346,6 @@ watch(
     outline: 2px solid var(--ui-green);
     outline-offset: 0;
   }
-}
-
-// Square options; same 40px bar height as the labelled filter.
-.gs-filter--icon-only .gs-filter__option {
-  justify-content: center;
-  min-width: 32px;
-  padding: 6px;
 }
 
 @keyframes gs-filter-shimmer {

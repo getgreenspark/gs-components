@@ -273,13 +273,4 @@ describe('GsFilter with a date option', () => {
       wrapper.unmount()
     })
   })
-
-  it('icon-only shows no titles and names each option by its title', () => {
-    const wrapper = mountFilter({ iconOnly: true })
-    const first = wrapper.findAll('button')[0]
-
-    expect(wrapper.find('.gs-filter__title').exists()).toBe(false)
-    expect(first.attributes('aria-label')).toBe('All')
-    expect(first.attributes('title')).toBe('All')
-  })
 })

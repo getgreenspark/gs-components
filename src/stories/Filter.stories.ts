@@ -170,32 +170,3 @@ export const Loading: Story = {
   },
   render,
 }
-
-export const IconOnly: Story = {
-  args: {
-    modelValue: 'light',
-    variant: 'light',
-    iconOnly: true,
-    categories: [
-      { title: 'Light', value: 'light' },
-      { title: 'Dark', value: 'dark' },
-    ],
-  },
-  render: (args) => ({
-    components: { GsFilter, VIcon },
-    setup() {
-      const icons: Record<string, string> = {
-        light: 'mdi-white-balance-sunny',
-        dark: 'mdi-weather-night',
-      }
-      return { args, icons }
-    },
-    template: `
-      <GsFilter v-bind="args" v-model="args.modelValue">
-        <template #icon="{ category }">
-          <v-icon size="18">{{ icons[category.value] }}</v-icon>
-        </template>
-      </GsFilter>
-    `,
-  }),
-}

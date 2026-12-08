@@ -56,7 +56,6 @@ defineEmits<{
 .gs-code-block__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
 }
 
