@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import GsCalendar from './GsCalendar.vue'
 
 export interface GsFilterCategory {
   title: string
   value: string
   disabled?: boolean
   activeColor?: string
+  /** Picks a date ('single') or a date range ('range') from a calendar before it is selected. */
+  date?: 'single' | 'range'
 }
 
 const props = withDefaults(
@@ -13,25 +16,80 @@ const props = withDefaults(
     modelValue?: string
     categories: GsFilterCategory[]
     variant?: 'dark' | 'light'
+    /** The date or range picked for a date option (`v-model:date`). */
+    date?: Date | Date[] | null
+    /** The first day the date option's calendar offers. */
+    minDate?: Date | string
+    /** The last day the date option's calendar offers. */
+    maxDate?: Date | string
+    /** Which days the date option's calendar offers. */
+    allowedDates?: (date: unknown) => boolean
     loading?: boolean
   }>(),
   {
     variant: 'dark',
+    date: null,
+    minDate: undefined,
+    maxDate: undefined,
+    allowedDates: undefined,
     loading: false,
   },
 )
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
+  (e: 'update:date', value: Date | Date[]): void
 }>()
 
 defineSlots<{
   icon?(props: { category: GsFilterCategory; active: boolean }): unknown
 }>()
 
-function select(category: GsFilterCategory) {
+function select(category: GsFilterCategory, event: MouseEvent) {
+  if (category.date) return openCalendar(category, event.currentTarget as HTMLElement)
   if (category.value === props.modelValue) return
   emit('update:modelValue', category.value)
+}
+
+// A date option opens a calendar, also when it is already selected, so its dates can change.
+// It is selected only once a date, or both ends of a range, are picked.
+const calendarCategory = ref<GsFilterCategory | null>(null)
+const calendarTarget = ref<HTMLElement>()
+const pickedDates = ref<Date | Date[] | null>(null)
+
+const hasDateOption = computed(() => props.categories.some((category) => category.date))
+
+const isCalendarOpen = computed({
+  get: () => !!calendarCategory.value,
+  set: (open) => {
+    if (!open) calendarCategory.value = null
+  },
+})
+
+function openCalendar(category: GsFilterCategory, target: HTMLElement) {
+  calendarTarget.value = target
+  pickedDates.value = category.value === props.modelValue ? props.date : null
+  calendarCategory.value = category
+}
+
+// Closing the calendar from inside it (Escape, or picking the dates) puts focus back on its
+// option. The menu is only placed at the option (`target`), so Vuetify has no activator to return
+// focus to, and focus would otherwise fall to the page.
+watch(calendarCategory, (category, previous) => {
+  if (category || !previous) return
+  if (document.activeElement?.closest('.gs-filter__calendar')) {
+    calendarTarget.value?.focus({ preventScroll: true })
+  }
+})
+
+function pickDates(value: Date | Date[] | null) {
+  const category = calendarCategory.value
+  if (!category || !value) return
+  pickedDates.value = value
+  if (category.date === 'range' && (!Array.isArray(value) || value.length < 2)) return
+  emit('update:date', value)
+  if (category.value !== props.modelValue) emit('update:modelValue', category.value)
+  calendarCategory.value = null
 }
 
 // While loading, each option is a placeholder pill of its own size, so the bar does not jump
@@ -140,12 +198,39 @@ watch(
         "
         :disabled="category.disabled"
         :aria-pressed="category.value === modelValue"
-        @click="select(category)"
+        :aria-haspopup="category.date ? 'dialog' : undefined"
+        :aria-expanded="category.date ? calendarCategory?.value === category.value : undefined"
+        @click="select(category, $event)"
       >
-        <slot name="icon" :category="category" :active="category.value === modelValue" />
+        <slot name="icon" :category="category" :active="category.value === modelValue">
+          <v-icon
+            v-if="category.date"
+            :icon="
+              category.date === 'range' ? 'mdi-calendar-range-outline' : 'mdi-calendar-outline'
+            "
+            size="18"
+          />
+        </slot>
         <span class="gs-filter__title">{{ category.title }}</span>
       </button>
     </template>
+    <v-menu
+      v-if="hasDateOption"
+      v-model="isCalendarOpen"
+      :target="calendarTarget"
+      :close-on-content-click="false"
+      location="bottom start"
+    >
+      <GsCalendar
+        :model-value="pickedDates"
+        :range="calendarCategory?.date === 'range'"
+        :min="minDate"
+        :max="maxDate"
+        :allowed-dates="allowedDates"
+        class="gs-filter__calendar"
+        @update:model-value="pickDates"
+      />
+    </v-menu>
   </div>
 </template>
 

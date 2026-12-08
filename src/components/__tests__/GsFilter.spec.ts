@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 
 import GsFilter, { type GsFilterCategory } from '../GsFilter.vue'
+import vuetify from '@/plugins/vuetify'
 
 const categories: GsFilterCategory[] = [
   { title: 'All', value: 'all' },
@@ -147,5 +149,128 @@ describe('GsFilter', () => {
     const wrapper = mountFilter({ loading: true, categories: [] })
 
     expect(wrapper.findAll('.gs-filter__option--placeholder')).toHaveLength(3)
+  })
+})
+
+describe('GsFilter with a date option', () => {
+  const periods: GsFilterCategory[] = [
+    { title: 'All time', value: 'all' },
+    { title: 'Custom', value: 'custom', date: 'range' },
+    { title: 'On', value: 'on', date: 'single' },
+  ]
+  // The calendar opens in an overlay that jsdom cannot place; render its content in line instead.
+  const VMenu = { props: ['modelValue'], template: '<div v-if="modelValue"><slot /></div>' }
+  const march = new Date('2026-03-01')
+  const june = new Date('2026-06-30')
+
+  function mountDates(props: Partial<InstanceType<typeof GsFilter>['$props']> = {}) {
+    return mount(GsFilter, {
+      props: { modelValue: 'all', categories: periods, ...props },
+      global: { plugins: [vuetify], stubs: { VMenu } },
+    })
+  }
+  const calendar = (wrapper: ReturnType<typeof mountDates>) =>
+    wrapper.findComponent({ name: 'GsCalendar' })
+
+  it('opens a calendar and selects the option only once both ends of the range are picked', async () => {
+    const wrapper = mountDates()
+
+    await wrapper.findAll('button')[1].trigger('click')
+    expect(calendar(wrapper).exists()).toBe(true)
+
+    calendar(wrapper).vm.$emit('update:modelValue', [march])
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(calendar(wrapper).exists()).toBe(true)
+
+    calendar(wrapper).vm.$emit('update:modelValue', [march, june])
+    await nextTick()
+    expect(wrapper.emitted('update:date')).toEqual([[[march, june]]])
+    expect(wrapper.emitted('update:modelValue')).toEqual([['custom']])
+    expect(calendar(wrapper).exists()).toBe(false)
+  })
+
+  it('selects a single date option with one date', async () => {
+    const wrapper = mountDates()
+
+    await wrapper.findAll('button')[2].trigger('click')
+    calendar(wrapper).vm.$emit('update:modelValue', march)
+    await nextTick()
+
+    expect(wrapper.emitted('update:date')).toEqual([[march]])
+    expect(wrapper.emitted('update:modelValue')).toEqual([['on']])
+  })
+
+  it('reopens the selected date option on its dates and only changes the dates', async () => {
+    const wrapper = mountDates({ modelValue: 'custom', date: [march, june] })
+
+    await wrapper.findAll('button')[1].trigger('click')
+    expect(calendar(wrapper).props('modelValue')).toEqual([march, june])
+
+    calendar(wrapper).vm.$emit('update:modelValue', [june, june])
+    await nextTick()
+
+    expect(wrapper.emitted('update:date')).toEqual([[[june, june]]])
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('passes the bounds to the calendar and marks the option as opening one', async () => {
+    const allowedDates = (date: unknown) => new Date(date as Date) <= june
+    const wrapper = mountDates({ allowedDates, minDate: march, maxDate: june })
+    const option = wrapper.findAll('button')[1]
+
+    expect(option.attributes('aria-haspopup')).toBe('dialog')
+    await option.trigger('click')
+
+    expect(option.attributes('aria-expanded')).toBe('true')
+    expect(calendar(wrapper).props()).toMatchObject({ allowedDates, min: march, max: june })
+  })
+
+  describe('focus when the calendar closes', () => {
+    const mountAttached = () =>
+      mount(GsFilter, {
+        props: { modelValue: 'all', categories: periods },
+        global: { plugins: [vuetify], stubs: { VMenu } },
+        attachTo: document.body,
+      })
+
+    it('returns to the date option after Escape from inside the calendar', async () => {
+      const wrapper = mountAttached()
+      const option = wrapper.findAll('button')[1]
+      await option.trigger('click')
+      ;(wrapper.find('[data-testid="gs-calendar-month"]').element as HTMLElement).focus()
+
+      wrapper.findComponent(VMenu).vm.$emit('update:modelValue', false)
+      await nextTick()
+
+      expect(document.activeElement).toBe(option.element)
+      wrapper.unmount()
+    })
+
+    it('returns to the date option once its dates are picked', async () => {
+      const wrapper = mountAttached()
+      const option = wrapper.findAll('button')[2]
+      await option.trigger('click')
+      ;(wrapper.find('[data-testid="gs-calendar-next"]').element as HTMLElement).focus()
+
+      calendar(wrapper).vm.$emit('update:modelValue', march)
+      await nextTick()
+
+      expect(document.activeElement).toBe(option.element)
+      wrapper.unmount()
+    })
+
+    it('leaves focus where a click outside the calendar put it', async () => {
+      const wrapper = mountAttached()
+      await wrapper.findAll('button')[1].trigger('click')
+      const elsewhere = wrapper.findAll('button')[0].element as HTMLElement
+      elsewhere.focus()
+
+      wrapper.findComponent(VMenu).vm.$emit('update:modelValue', false)
+      await nextTick()
+
+      expect(document.activeElement).toBe(elsewhere)
+      wrapper.unmount()
+    })
   })
 })

@@ -126,6 +126,42 @@ export const ActiveColour: Story = {
   render,
 }
 
+export const DateOption: Story = {
+  args: {
+    modelValue: 'all',
+    categories: [
+      { title: 'All time', value: 'all' },
+      { title: 'This year', value: 'year' },
+      { title: 'Custom', value: 'custom', date: 'range' },
+    ],
+    date: null,
+    minDate: new Date('2024-02-01'),
+    maxDate: new Date(),
+  },
+  render: (args) => ({
+    components: { GsFilter },
+    setup() {
+      const short = new Intl.DateTimeFormat('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+      // The page names the picked range on the option itself.
+      const categories = () =>
+        args.categories.map((category) =>
+          category.date && Array.isArray(args.date) && args.date.length
+            ? {
+                ...category,
+                title: `${short.format(args.date[0])} – ${short.format(args.date[args.date.length - 1])}`,
+              }
+            : category,
+        )
+      return { args, categories }
+    },
+    template: `<GsFilter v-bind="args" v-model="args.modelValue" v-model:date="args.date" :categories="categories()" />`,
+  }),
+}
+
 export const Loading: Story = {
   args: {
     modelValue: 'all',
