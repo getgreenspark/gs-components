@@ -20,7 +20,10 @@ type __VLS_Props = {
     step?: number;
     min?: number;
     max?: number;
-    /** Rules of the field; the message of the first one that fails shows under the row. */
+    /**
+     * Rules of the field, checked while it is open. The first message that fails shows under the
+     * row, and a parent `v-form` is invalid while one fails.
+     */
     rules?: Rule[];
     disabled?: boolean;
 };
