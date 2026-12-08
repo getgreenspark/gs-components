@@ -214,6 +214,11 @@ function pickDays(value: unknown) {
   text-transform: none;
 }
 
+.gs-calendar :deep(.v-date-picker-years) {
+  height: auto;
+  max-height: 288px;
+}
+
 .gs-calendar__month[aria-expanded='true'],
 .gs-calendar__year[aria-expanded='true'] {
   background: rgb(0 0 0 / 6%);
