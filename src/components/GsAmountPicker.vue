@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, watch } from 'vue'
-import { VIcon } from 'vuetify/components'
+import { computed, nextTick, ref, watch } from 'vue'
+import { VIcon, VInput } from 'vuetify/components'
 import { useTranslate } from '@tolgee/vue'
 import type { Rule } from '@/helpers/validation.ts'
 
@@ -29,7 +29,10 @@ const props = withDefaults(
     step?: number
     min?: number
     max?: number
-    /** Rules of the field; the message of the first one that fails shows under the row. */
+    /**
+     * Rules of the field, checked while it is open. The first message that fails shows under the
+     * row, and a parent `v-form` is invalid while one fails.
+     */
     rules?: Rule[]
     disabled?: boolean
   }>(),
@@ -65,7 +68,6 @@ const slots = defineSlots<{
 }>()
 
 const { t } = useTranslate()
-const errorId = useId()
 
 const matchesPreset = (value: number) => props.presets.some((preset) => preset.value === value)
 
@@ -100,12 +102,17 @@ function pickPreset(preset: GsAmountPreset) {
 const input = ref<HTMLInputElement | null>(null)
 // What the field shows, so typing "1." or "1.0" is not rewritten to the number it parses to.
 const draft = ref(props.modelValue > 0 ? String(props.modelValue) : '')
-const touched = ref(false)
+const field = ref<InstanceType<typeof VInput> | null>(null)
 
 const parse = (raw: string) => {
   const value = raw === '' ? 0 : Number(raw)
   return Number.isNaN(value) ? 0 : value
 }
+
+// The library's rules are Vuetify rules; `Rule` is only looser about what a rule may return.
+const inputRules = computed(() => props.rules as InstanceType<typeof VInput>['rules'])
+
+const parsedDraft = computed(() => parse(draft.value))
 
 watch(
   () => props.modelValue,
@@ -115,13 +122,9 @@ watch(
 )
 
 async function toggleOther() {
-  if (props.disabled) return
-  if (other.value) {
-    other.value = false
-    return
-  }
+  // Once on, "Other" stays on: only a preset leaves custom mode, so the field never disappears.
+  if (props.disabled || other.value) return
   other.value = true
-  touched.value = false
   draft.value = props.modelValue > 0 ? String(props.modelValue) : ''
   emit('update:model-value', props.modelValue)
   await nextTick()
@@ -132,33 +135,25 @@ function onInput(event: Event) {
   if (props.disabled) return
   const raw = (event.target as HTMLInputElement).value
   draft.value = raw
-  touched.value = true
   const value = parse(raw)
   if (value < 0) return
   emit('update:model-value', value)
 }
 
 // The native change event fires on blur or Enter, so a custom amount is reported once.
-function onChange(event: Event) {
+async function onChange(event: Event) {
   if (props.disabled) return
   const value = parse((event.target as HTMLInputElement).value)
-  if (value > 0) emit('select', { source: 'custom', value })
+  if (value <= 0) return
+  // A value that fails a rule is not an amount the user chose.
+  const errors = await field.value?.validate()
+  if (!errors?.length) emit('select', { source: 'custom', value })
 }
 
 // A scroll over the focused field would otherwise step its number.
 function onWheel(event: WheelEvent) {
   if (document.activeElement === input.value) event.preventDefault()
 }
-
-const errorMessage = computed(() => {
-  if (!touched.value) return ''
-  const value = parse(draft.value)
-  for (const rule of props.rules) {
-    const result = (rule as (value: number) => unknown)(value)
-    if (result !== true && typeof result !== 'function' && result) return String(result)
-  }
-  return ''
-})
 </script>
 
 <template>
@@ -204,33 +199,43 @@ const errorMessage = computed(() => {
     <div v-else-if="showEmpty" class="gs-amount-picker__empty">
       <slot name="empty">{{ emptyContent }}</slot>
     </div>
-    <template v-else-if="other">
-      <div class="gs-amount-picker__field">
-        <input
-          ref="input"
-          class="gs-amount-picker__input"
-          type="number"
-          inputmode="decimal"
-          :value="draft"
-          :step="step"
-          :min="min"
-          :max="max"
-          :placeholder="inputPlaceholder"
-          :disabled="disabled"
-          :aria-label="inputLabel ?? label"
-          :aria-invalid="errorMessage ? true : undefined"
-          :aria-describedby="errorMessage ? errorId : undefined"
-          @input="onInput"
-          @change="onChange"
-          @wheel="onWheel"
-        />
-        <span v-if="unitLabel" class="gs-amount-picker__unit">{{ unitLabel }}</span>
-        <div v-if="$slots['field-aside']" class="gs-amount-picker__aside">
-          <slot name="field-aside" :value="modelValue" />
+    <!-- A VInput, so the rules take part in a parent v-form; its messages are the only error. -->
+    <v-input
+      v-else-if="other"
+      ref="field"
+      class="gs-amount-picker__validator"
+      :model-value="parsedDraft"
+      :rules="inputRules"
+      :disabled="disabled"
+      hide-details="auto"
+    >
+      <template #default="{ messagesId, isValid }">
+        <div class="gs-amount-picker__field">
+          <input
+            ref="input"
+            class="gs-amount-picker__input"
+            type="number"
+            inputmode="decimal"
+            :value="draft"
+            :step="step"
+            :min="min"
+            :max="max"
+            :placeholder="inputPlaceholder"
+            :disabled="disabled"
+            :aria-label="inputLabel ?? label"
+            :aria-invalid="isValid.value === false ? true : undefined"
+            :aria-describedby="isValid.value === false ? messagesId.value : undefined"
+            @input="onInput"
+            @change="onChange"
+            @wheel="onWheel"
+          />
+          <span v-if="unitLabel" class="gs-amount-picker__unit">{{ unitLabel }}</span>
+          <div v-if="$slots['field-aside']" class="gs-amount-picker__aside">
+            <slot name="field-aside" :value="modelValue" />
+          </div>
         </div>
-      </div>
-      <p v-if="errorMessage" :id="errorId" class="gs-amount-picker__error">{{ errorMessage }}</p>
-    </template>
+      </template>
+    </v-input>
   </div>
 </template>
 
@@ -321,7 +326,17 @@ const errorMessage = computed(() => {
   font-size: 16px;
 }
 
+.gs-amount-picker__validator {
+  // The picker has its own gap; the message sits close under the field.
+  :deep(.v-input__details) {
+    min-height: 0;
+    padding: 4px 0 0;
+  }
+}
+
 .gs-amount-picker__field {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -360,11 +375,5 @@ const errorMessage = computed(() => {
 .gs-amount-picker__aside {
   margin-left: auto;
   text-align: right;
-}
-
-.gs-amount-picker__error {
-  margin: -4px 0 0;
-  color: var(--ui-red);
-  font-size: 12px;
 }
 </style>

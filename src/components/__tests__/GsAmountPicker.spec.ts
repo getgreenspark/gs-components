@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
-import { computed, nextTick } from 'vue'
+import { flushPromises, mount } from '@vue/test-utils'
+import { VForm } from 'vuetify/components'
+import { computed, defineComponent, nextTick, ref } from 'vue'
 
 import GsAmountPicker from '../GsAmountPicker.vue'
 import vuetify from '@/plugins/vuetify'
@@ -156,15 +157,16 @@ describe('GsAmountPicker', () => {
       expect(updates(wrapper)).toEqual([[0]])
     })
 
-    it('closes the field and keeps the value when clicked while on', async () => {
+    it('keeps the field open and pressed when clicked while on', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
       expect(field(wrapper).exists()).toBe(true)
 
       await other(wrapper).trigger('click')
 
-      expect(field(wrapper).exists()).toBe(false)
+      expect(field(wrapper).exists()).toBe(true)
+      expect(field(wrapper).element.value).toBe('3')
       expect(updates(wrapper)).toEqual([])
-      expect(other(wrapper).attributes('aria-pressed')).toBe('false')
+      expect(other(wrapper).attributes('aria-pressed')).toBe('true')
     })
 
     it('focuses the field when the user turns Other on, but not on mount', async () => {
@@ -289,6 +291,7 @@ describe('GsAmountPicker', () => {
 
       await type(wrapper, '12')
       await field(wrapper).trigger('change')
+      await flushPromises()
 
       expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 12 }]])
     })
@@ -298,6 +301,7 @@ describe('GsAmountPicker', () => {
 
       await type(wrapper, '')
       await field(wrapper).trigger('change')
+      await flushPromises()
 
       expect(selects(wrapper)).toEqual([])
     })
@@ -382,10 +386,11 @@ describe('GsAmountPicker', () => {
       expect(wrapper.get('.gs-amount-picker__aside .aside').text()).toBe('3!')
     })
 
-    it('shows the result or empty row again after Other is closed', async () => {
+    it('shows the result row again after a preset is picked', async () => {
       const wrapper = mountPicker({ modelValue: 3 }, { result: '<span class="res">Result</span>' })
+      expect(wrapper.find('.res').exists()).toBe(false)
 
-      await other(wrapper).trigger('click')
+      await buttons(wrapper)[0].trigger('click')
 
       expect(wrapper.find('.res').exists()).toBe(true)
     })
@@ -393,27 +398,104 @@ describe('GsAmountPicker', () => {
 
   describe('validation', () => {
     const tooBig = (value: number) => value <= 10 || 'Too many'
+    const message = (wrapper: ReturnType<typeof mountPicker>) => wrapper.find('.v-messages')
 
     it('shows the message of the first failing rule once the user typed', async () => {
       const wrapper = mountPicker({ modelValue: 3, rules: [tooBig] })
-      expect(wrapper.find('.gs-amount-picker__error').exists()).toBe(false)
+      expect(wrapper.text()).not.toContain('Too many')
 
       await type(wrapper, '11')
+      await flushPromises()
 
-      const error = wrapper.get('.gs-amount-picker__error')
-      expect(error.text()).toBe('Too many')
+      expect(wrapper.findAll('.v-messages__message').map((el) => el.text())).toEqual(['Too many'])
       expect(field(wrapper).attributes('aria-invalid')).toBe('true')
-      expect(field(wrapper).attributes('aria-describedby')).toBe(error.attributes('id'))
+      expect(message(wrapper).element.closest('[id]')?.id).toBe(
+        field(wrapper).attributes('aria-describedby'),
+      )
     })
 
     it('clears the message when the value passes', async () => {
       const wrapper = mountPicker({ modelValue: 3, rules: [tooBig] })
 
       await type(wrapper, '11')
+      await flushPromises()
       await type(wrapper, '5')
+      await flushPromises()
 
-      expect(wrapper.find('.gs-amount-picker__error').exists()).toBe(false)
+      expect(wrapper.text()).not.toContain('Too many')
       expect(field(wrapper).attributes('aria-invalid')).toBeUndefined()
+    })
+
+    it('does not report a committed custom value that fails a rule', async () => {
+      const wrapper = mountPicker({ modelValue: 3, rules: [tooBig] })
+
+      await type(wrapper, '11')
+      await field(wrapper).trigger('change')
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([])
+    })
+
+    it('reports a committed custom value that passes the rules', async () => {
+      const wrapper = mountPicker({ modelValue: 3, rules: [tooBig] })
+
+      await type(wrapper, '5')
+      await field(wrapper).trigger('change')
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 5 }]])
+    })
+  })
+
+  describe('inside a v-form', () => {
+    const tooBig = (value: number) => value <= 10 || 'Too many'
+
+    function mountForm() {
+      const valid = ref<boolean | null>(null)
+      const Host = defineComponent({
+        components: { GsAmountPicker, VForm },
+        setup() {
+          const value = ref(3)
+          return { value, valid, presets, rules: [tooBig] }
+        },
+        template: `
+          <v-form v-model="valid">
+            <GsAmountPicker v-model="value" :presets="presets" :rules="rules" label="Trees" />
+          </v-form>
+        `,
+      })
+      const wrapper = mount(Host, { attachTo: document.body, global: { plugins: [vuetify] } })
+      return { wrapper, valid }
+    }
+
+    const typeIn = async (wrapper: ReturnType<typeof mountForm>['wrapper'], value: string) => {
+      const input = wrapper.get<HTMLInputElement>('input')
+      input.element.value = value
+      await input.trigger('input')
+      await flushPromises()
+    }
+
+    it('makes the form invalid while the custom value fails a rule, and valid once fixed', async () => {
+      const { wrapper, valid } = mountForm()
+      await flushPromises()
+      expect(valid.value).not.toBe(false)
+
+      await typeIn(wrapper, '11')
+      expect(valid.value).toBe(false)
+
+      await typeIn(wrapper, '5')
+      expect(valid.value).toBe(true)
+    })
+
+    it('makes the form valid again when a preset is picked', async () => {
+      const { wrapper, valid } = mountForm()
+      await typeIn(wrapper, '11')
+      expect(valid.value).toBe(false)
+
+      await wrapper.findAll('button')[0].trigger('click')
+      await flushPromises()
+
+      expect(valid.value).toBe(true)
     })
   })
 
