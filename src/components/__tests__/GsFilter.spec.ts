@@ -225,4 +225,52 @@ describe('GsFilter with a date option', () => {
     expect(option.attributes('aria-expanded')).toBe('true')
     expect(calendar(wrapper).props()).toMatchObject({ allowedDates, min: march, max: june })
   })
+
+  describe('focus when the calendar closes', () => {
+    const mountAttached = () =>
+      mount(GsFilter, {
+        props: { modelValue: 'all', categories: periods },
+        global: { plugins: [vuetify], stubs: { VMenu } },
+        attachTo: document.body,
+      })
+
+    it('returns to the date option after Escape from inside the calendar', async () => {
+      const wrapper = mountAttached()
+      const option = wrapper.findAll('button')[1]
+      await option.trigger('click')
+      ;(wrapper.find('[data-testid="gs-calendar-month"]').element as HTMLElement).focus()
+
+      wrapper.findComponent(VMenu).vm.$emit('update:modelValue', false)
+      await nextTick()
+
+      expect(document.activeElement).toBe(option.element)
+      wrapper.unmount()
+    })
+
+    it('returns to the date option once its dates are picked', async () => {
+      const wrapper = mountAttached()
+      const option = wrapper.findAll('button')[2]
+      await option.trigger('click')
+      ;(wrapper.find('[data-testid="gs-calendar-next"]').element as HTMLElement).focus()
+
+      calendar(wrapper).vm.$emit('update:modelValue', march)
+      await nextTick()
+
+      expect(document.activeElement).toBe(option.element)
+      wrapper.unmount()
+    })
+
+    it('leaves focus where a click outside the calendar put it', async () => {
+      const wrapper = mountAttached()
+      await wrapper.findAll('button')[1].trigger('click')
+      const elsewhere = wrapper.findAll('button')[0].element as HTMLElement
+      elsewhere.focus()
+
+      wrapper.findComponent(VMenu).vm.$emit('update:modelValue', false)
+      await nextTick()
+
+      expect(document.activeElement).toBe(elsewhere)
+      wrapper.unmount()
+    })
+  })
 })

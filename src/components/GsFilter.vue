@@ -72,6 +72,16 @@ function openCalendar(category: GsFilterCategory, target: HTMLElement) {
   calendarCategory.value = category
 }
 
+// Closing the calendar from inside it (Escape, or picking the dates) puts focus back on its
+// option. The menu is only placed at the option (`target`), so Vuetify has no activator to return
+// focus to, and focus would otherwise fall to the page.
+watch(calendarCategory, (category, previous) => {
+  if (category || !previous) return
+  if (document.activeElement?.closest('.gs-filter__calendar')) {
+    calendarTarget.value?.focus({ preventScroll: true })
+  }
+})
+
 function pickDates(value: Date | Date[] | null) {
   const category = calendarCategory.value
   if (!category || !value) return
