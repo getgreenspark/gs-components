@@ -1,0 +1,370 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, useId, watch } from 'vue'
+import { VIcon } from 'vuetify/components'
+import { useTranslate } from '@tolgee/vue'
+import type { Rule } from '@/helpers/validation.ts'
+
+export interface GsAmountPreset {
+  value: number
+  label: string
+}
+
+defineOptions({ name: 'GsAmountPicker' })
+
+const props = withDefaults(
+  defineProps<{
+    modelValue: number
+    presets: GsAmountPreset[]
+    /** The question above the row; also the accessible name of the row. */
+    label?: string
+    /** Text of the last segment, which opens the field. */
+    otherLabel?: string
+    /** Shown while no amount is picked, unless the `empty` slot is used. */
+    emptyText?: string
+    /** Accessible name of the field. Defaults to `label`. */
+    inputLabel?: string
+    inputPlaceholder?: string
+    /** Text after the field, e.g. "trees". */
+    unitLabel?: string
+    step?: number
+    min?: number
+    max?: number
+    /** Rules of the field; the message of the first one that fails shows under the row. */
+    rules?: Rule[]
+    disabled?: boolean
+  }>(),
+  {
+    label: undefined,
+    otherLabel: undefined,
+    emptyText: undefined,
+    inputLabel: undefined,
+    inputPlaceholder: undefined,
+    unitLabel: undefined,
+    step: 1,
+    min: 0,
+    max: undefined,
+    rules: () => [],
+    disabled: false,
+  },
+)
+
+const emit = defineEmits<{
+  (e: 'update:model-value', value: number): void
+  (e: 'select', payload: { source: 'preset' | 'custom'; value: number }): void
+}>()
+
+const slots = defineSlots<{
+  /** Follows the label of each preset, e.g. an icon. */
+  option?(props: { preset: GsAmountPreset; selected: boolean }): unknown
+  /** The row under the segments while an amount is picked. */
+  result?(props: { value: number }): unknown
+  /** The row under the segments while no amount is picked. */
+  empty?(): unknown
+  /** Sits at the end of the field, e.g. a total. */
+  'field-aside'?(props: { value: number }): unknown
+}>()
+
+const { t } = useTranslate()
+const errorId = useId()
+
+const matchesPreset = (value: number) => props.presets.some((preset) => preset.value === value)
+
+// Once on, "Other" stays on, so a typed value that equals a preset never switches the segment.
+const other = ref(props.modelValue > 0 && !matchesPreset(props.modelValue))
+
+watch(
+  () => props.modelValue,
+  (value) => {
+    if (!other.value && value > 0 && !matchesPreset(value)) other.value = true
+  },
+)
+
+const otherText = computed(() => props.otherLabel ?? t.value('amount_picker_other'))
+const emptyContent = computed(() => props.emptyText ?? t.value('amount_picker_empty'))
+const showResult = computed(() => !other.value && props.modelValue > 0 && !!slots.result)
+const showEmpty = computed(() => !other.value && props.modelValue <= 0)
+
+function isSelected(preset: GsAmountPreset) {
+  return !other.value && preset.value === props.modelValue
+}
+
+function pickPreset(preset: GsAmountPreset) {
+  if (props.disabled) return
+  const toggleOff = isSelected(preset)
+  other.value = false
+  const value = toggleOff ? 0 : preset.value
+  emit('update:model-value', value)
+  if (value > 0) emit('select', { source: 'preset', value })
+}
+
+const input = ref<HTMLInputElement | null>(null)
+// What the field shows, so typing "1." or "1.0" is not rewritten to the number it parses to.
+const draft = ref(props.modelValue > 0 ? String(props.modelValue) : '')
+const touched = ref(false)
+
+const parse = (raw: string) => {
+  const value = raw === '' ? 0 : Number(raw)
+  return Number.isNaN(value) ? 0 : value
+}
+
+watch(
+  () => props.modelValue,
+  (value) => {
+    if (parse(draft.value) !== value) draft.value = value > 0 ? String(value) : ''
+  },
+)
+
+async function toggleOther() {
+  if (props.disabled) return
+  if (other.value) {
+    other.value = false
+    return
+  }
+  other.value = true
+  touched.value = false
+  draft.value = props.modelValue > 0 ? String(props.modelValue) : ''
+  emit('update:model-value', props.modelValue)
+  await nextTick()
+  input.value?.focus()
+}
+
+function onInput(event: Event) {
+  if (props.disabled) return
+  const raw = (event.target as HTMLInputElement).value
+  draft.value = raw
+  touched.value = true
+  const value = parse(raw)
+  if (value < 0) return
+  emit('update:model-value', value)
+}
+
+// The native change event fires on blur or Enter, so a custom amount is reported once.
+function onChange(event: Event) {
+  if (props.disabled) return
+  const value = parse((event.target as HTMLInputElement).value)
+  if (value > 0) emit('select', { source: 'custom', value })
+}
+
+// A scroll over the focused field would otherwise step its number.
+function onWheel(event: WheelEvent) {
+  if (document.activeElement === input.value) event.preventDefault()
+}
+
+const errorMessage = computed(() => {
+  if (!touched.value) return ''
+  const value = parse(draft.value)
+  for (const rule of props.rules) {
+    const result = (rule as (value: number) => unknown)(value)
+    if (result !== true && typeof result !== 'function' && result) return String(result)
+  }
+  return ''
+})
+</script>
+
+<template>
+  <div :class="['gs-amount-picker', { 'gs-amount-picker--disabled': disabled }]">
+    <span v-if="label" class="gs-amount-picker__label">{{ label }}</span>
+    <div
+      class="gs-amount-picker__options"
+      role="group"
+      :aria-label="label"
+      :style="{ gridTemplateColumns: `repeat(${presets.length + 1}, minmax(0, 1fr))` }"
+    >
+      <button
+        v-for="preset in presets"
+        :key="preset.value"
+        type="button"
+        :class="[
+          'gs-amount-picker__option',
+          { 'gs-amount-picker__option--selected': isSelected(preset) },
+        ]"
+        :aria-pressed="isSelected(preset)"
+        :disabled="disabled"
+        @click="pickPreset(preset)"
+      >
+        <span>{{ preset.label }}</span>
+        <slot name="option" :preset="preset" :selected="isSelected(preset)" />
+      </button>
+      <button
+        type="button"
+        :class="['gs-amount-picker__option', { 'gs-amount-picker__option--selected': other }]"
+        :aria-pressed="other"
+        :aria-label="otherText"
+        :disabled="disabled"
+        @click="toggleOther"
+      >
+        <v-icon icon="mdi-pencil-outline" size="16" />
+        <span>{{ otherText }}</span>
+      </button>
+    </div>
+
+    <div v-if="showResult" class="gs-amount-picker__result">
+      <slot name="result" :value="modelValue" />
+    </div>
+    <div v-else-if="showEmpty" class="gs-amount-picker__empty">
+      <slot name="empty">{{ emptyContent }}</slot>
+    </div>
+    <template v-else-if="other">
+      <div class="gs-amount-picker__field">
+        <input
+          ref="input"
+          class="gs-amount-picker__input"
+          type="number"
+          inputmode="decimal"
+          :value="draft"
+          :step="step"
+          :min="min"
+          :max="max"
+          :placeholder="inputPlaceholder"
+          :disabled="disabled"
+          :aria-label="inputLabel ?? label"
+          :aria-invalid="errorMessage ? true : undefined"
+          :aria-describedby="errorMessage ? errorId : undefined"
+          @input="onInput"
+          @change="onChange"
+          @wheel="onWheel"
+        />
+        <span v-if="unitLabel" class="gs-amount-picker__unit">{{ unitLabel }}</span>
+        <div v-if="$slots['field-aside']" class="gs-amount-picker__aside">
+          <slot name="field-aside" :value="modelValue" />
+        </div>
+      </div>
+      <p v-if="errorMessage" :id="errorId" class="gs-amount-picker__error">{{ errorMessage }}</p>
+    </template>
+  </div>
+</template>
+
+<style lang="scss" scoped>
+.gs-amount-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--ui-black);
+  font-family: 'Cabin', sans-serif;
+
+  &--disabled {
+    opacity: 0.6;
+  }
+}
+
+.gs-amount-picker__label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.gs-amount-picker__options {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid #c9d5d0;
+  border-radius: 12px;
+}
+
+.gs-amount-picker__option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+  border: 0;
+  background: #fff;
+  box-shadow: inset -1px 0 0 #c9d5d0;
+  color: var(--ui-black);
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:last-child {
+    box-shadow: none;
+  }
+
+  &--selected {
+    background: var(--ui-green);
+    box-shadow: none;
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ui-green);
+    outline-offset: -4px;
+  }
+
+  &--selected:focus-visible {
+    outline-color: #fff;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.gs-amount-picker__result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--gs-amount-picker-result-bg, #eef3f1);
+}
+
+.gs-amount-picker__empty {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1px dashed #c9d5d0;
+  border-radius: 12px;
+  color: #5b6b73;
+  font-size: 16px;
+}
+
+.gs-amount-picker__field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 0 16px 0 6px;
+  border: 2px solid var(--ui-green);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.gs-amount-picker__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ui-black);
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 700;
+
+  &::placeholder {
+    color: #5b6b73;
+    font-weight: 400;
+  }
+}
+
+.gs-amount-picker__unit {
+  color: #45555e;
+  font-size: 16px;
+}
+
+.gs-amount-picker__aside {
+  margin-left: auto;
+  text-align: right;
+}
+
+.gs-amount-picker__error {
+  margin: -4px 0 0;
+  color: var(--ui-red);
+  font-size: 12px;
+}
+</style>

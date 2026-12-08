@@ -1,0 +1,443 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { computed, nextTick } from 'vue'
+
+import GsAmountPicker from '../GsAmountPicker.vue'
+import vuetify from '@/plugins/vuetify'
+
+vi.mock('@tolgee/vue', () => {
+  const strings: Record<string, string> = {
+    amount_picker_other: 'Other',
+    amount_picker_empty: 'Pick an amount',
+  }
+  return { useTranslate: () => ({ t: computed(() => (key: string) => strings[key] ?? key) }) }
+})
+
+const presets = [
+  { value: 1, label: '1' },
+  { value: 2, label: '2' },
+  { value: 4, label: '4' },
+]
+
+function mountPicker(props: Record<string, unknown> = {}, slots: Record<string, string> = {}) {
+  return mount(GsAmountPicker, {
+    props: { modelValue: 0, presets, label: 'How many trees?', ...props },
+    slots,
+    attachTo: document.body,
+    global: { plugins: [vuetify] },
+  })
+}
+
+const buttons = (wrapper: ReturnType<typeof mountPicker>) => wrapper.findAll('button')
+const other = (wrapper: ReturnType<typeof mountPicker>) => buttons(wrapper)[presets.length]
+const field = (wrapper: ReturnType<typeof mountPicker>) => wrapper.find<HTMLInputElement>('input')
+// setValue also fires `change`, which only a committed edit does, so the input is typed by hand.
+async function type(wrapper: ReturnType<typeof mountPicker>, value: string) {
+  const input = field(wrapper)
+  input.element.value = value
+  await input.trigger('input')
+}
+const updates = (wrapper: ReturnType<typeof mountPicker>) =>
+  wrapper.emitted('update:model-value') ?? []
+const selects = (wrapper: ReturnType<typeof mountPicker>) => wrapper.emitted('select') ?? []
+
+describe('GsAmountPicker', () => {
+  describe('markup', () => {
+    it('renders a group named by the label with one button per preset and Other', () => {
+      const wrapper = mountPicker()
+      const group = wrapper.get('[role="group"]')
+
+      expect(group.attributes('aria-label')).toBe('How many trees?')
+      expect(buttons(wrapper).map((button) => button.text())).toEqual(['1', '2', '4', 'Other'])
+      expect(buttons(wrapper).every((button) => button.attributes('type') === 'button')).toBe(true)
+      expect(group.attributes('style')).toContain('repeat(4, minmax(0, 1fr))')
+    })
+
+    it('marks only the selected preset as pressed', () => {
+      const wrapper = mountPicker({ modelValue: 2 })
+
+      expect(buttons(wrapper).map((button) => button.attributes('aria-pressed'))).toEqual([
+        'false',
+        'true',
+        'false',
+        'false',
+      ])
+    })
+
+    it('labels the Other button, with an icon, from the otherLabel prop', () => {
+      const wrapper = mountPicker({ otherLabel: 'Custom' })
+
+      expect(other(wrapper).attributes('aria-label')).toBe('Custom')
+      expect(other(wrapper).text()).toBe('Custom')
+      expect(other(wrapper).find('.mdi-pencil-outline').exists()).toBe(true)
+    })
+
+    it('defaults the Other label to the translation', () => {
+      expect(other(mountPicker()).attributes('aria-label')).toBe('Other')
+    })
+
+    it('renders the option slot after each preset label', () => {
+      const wrapper = mountPicker(
+        { modelValue: 2 },
+        {
+          option: `<template #option="{ preset, selected }"><i class="opt">{{ preset.value }}-{{ selected }}</i></template>`,
+        },
+      )
+
+      expect(wrapper.findAll('.opt').map((el) => el.text())).toEqual([
+        '1-false',
+        '2-true',
+        '4-false',
+      ])
+    })
+  })
+
+  describe('presets', () => {
+    it('sets the value of a clicked preset and reports it as a preset selection', async () => {
+      const wrapper = mountPicker()
+
+      await buttons(wrapper)[1].trigger('click')
+
+      expect(updates(wrapper)).toEqual([[2]])
+      expect(selects(wrapper)).toEqual([[{ source: 'preset', value: 2 }]])
+    })
+
+    it('sets the value to 0 when the selected preset is clicked again', async () => {
+      const wrapper = mountPicker({ modelValue: 2 })
+
+      await buttons(wrapper)[1].trigger('click')
+
+      expect(updates(wrapper)).toEqual([[0]])
+      expect(selects(wrapper)).toEqual([])
+    })
+
+    it('turns Other off when a preset is clicked', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+      expect(field(wrapper).exists()).toBe(true)
+
+      await buttons(wrapper)[0].trigger('click')
+
+      expect(field(wrapper).exists()).toBe(false)
+      expect(updates(wrapper)).toEqual([[1]])
+    })
+
+    it('selects, rather than clears, a preset equal to the value while Other is on', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+      await type(wrapper, '2')
+      await wrapper.setProps({ modelValue: 2 })
+
+      await buttons(wrapper)[1].trigger('click')
+
+      expect(updates(wrapper).at(-1)).toEqual([2])
+      expect(selects(wrapper)).toEqual([[{ source: 'preset', value: 2 }]])
+    })
+  })
+
+  describe('Other', () => {
+    it('opens the field and keeps the current value when clicked', async () => {
+      const wrapper = mountPicker({ modelValue: 2 })
+
+      await other(wrapper).trigger('click')
+
+      expect(field(wrapper).exists()).toBe(true)
+      expect(field(wrapper).element.value).toBe('2')
+      expect(updates(wrapper)).toEqual([[2]])
+      expect(other(wrapper).attributes('aria-pressed')).toBe('true')
+      expect(buttons(wrapper)[1].attributes('aria-pressed')).toBe('false')
+    })
+
+    it('opens an empty field when there is no value', async () => {
+      const wrapper = mountPicker()
+
+      await other(wrapper).trigger('click')
+
+      expect(field(wrapper).element.value).toBe('')
+      expect(updates(wrapper)).toEqual([[0]])
+    })
+
+    it('closes the field and keeps the value when clicked while on', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+      expect(field(wrapper).exists()).toBe(true)
+
+      await other(wrapper).trigger('click')
+
+      expect(field(wrapper).exists()).toBe(false)
+      expect(updates(wrapper)).toEqual([])
+      expect(other(wrapper).attributes('aria-pressed')).toBe('false')
+    })
+
+    it('focuses the field when the user turns Other on, but not on mount', async () => {
+      const mounted = mountPicker({ modelValue: 3 })
+      expect(document.activeElement).not.toBe(field(mounted).element)
+
+      const wrapper = mountPicker({ modelValue: 2 })
+      await other(wrapper).trigger('click')
+      await nextTick()
+
+      expect(document.activeElement).toBe(field(wrapper).element)
+    })
+
+    it('is on initially when the value is above 0 and matches no preset', () => {
+      expect(field(mountPicker({ modelValue: 3 })).exists()).toBe(true)
+      expect(field(mountPicker({ modelValue: 3 })).element.value).toBe('3')
+    })
+
+    it('is off initially for a preset value or no value', () => {
+      expect(field(mountPicker({ modelValue: 2 })).exists()).toBe(false)
+      expect(field(mountPicker({ modelValue: 0 })).exists()).toBe(false)
+    })
+
+    it('stays on when the typed value equals a preset', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '2')
+      await wrapper.setProps({ modelValue: 2 })
+
+      expect(field(wrapper).exists()).toBe(true)
+      expect(other(wrapper).attributes('aria-pressed')).toBe('true')
+      expect(buttons(wrapper)[1].attributes('aria-pressed')).toBe('false')
+    })
+
+    it('does not rewrite what is typed while the value follows it', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '1.0')
+      await wrapper.setProps({ modelValue: 1 })
+
+      expect(field(wrapper).element.value).toBe('1.0')
+    })
+  })
+
+  describe('external changes', () => {
+    it('follows a preset value set by the parent', async () => {
+      const wrapper = mountPicker({ modelValue: 1 })
+
+      await wrapper.setProps({ modelValue: 4 })
+
+      expect(buttons(wrapper).map((button) => button.attributes('aria-pressed'))).toEqual([
+        'false',
+        'false',
+        'true',
+        'false',
+      ])
+    })
+
+    it('turns Other on when the parent sets a value that matches no preset', async () => {
+      const wrapper = mountPicker({ modelValue: 1 })
+
+      await wrapper.setProps({ modelValue: 7 })
+
+      expect(field(wrapper).element.value).toBe('7')
+      expect(other(wrapper).attributes('aria-pressed')).toBe('true')
+    })
+
+    it('does not turn Other on when the parent resets the value to 0', async () => {
+      const wrapper = mountPicker({ modelValue: 1 })
+
+      await wrapper.setProps({ modelValue: 0 })
+
+      expect(field(wrapper).exists()).toBe(false)
+    })
+
+    it('shows the new value in the open field', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await wrapper.setProps({ modelValue: 9 })
+
+      expect(field(wrapper).element.value).toBe('9')
+    })
+  })
+
+  describe('typing', () => {
+    it('emits the parsed number on every input', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '12')
+      await type(wrapper, '12.5')
+
+      expect(updates(wrapper)).toEqual([[12], [12.5]])
+    })
+
+    it('emits 0 for an emptied field', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '')
+
+      expect(updates(wrapper)).toEqual([[0]])
+    })
+
+    it('does not emit a negative number', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '-4')
+
+      expect(updates(wrapper)).toEqual([])
+    })
+
+    it('does not report a custom selection on every keystroke', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '1')
+      await type(wrapper, '12')
+
+      expect(selects(wrapper)).toEqual([])
+    })
+
+    it('reports a custom selection once per committed change', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '12')
+      await field(wrapper).trigger('change')
+
+      expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 12 }]])
+    })
+
+    it('does not report a committed value of 0', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '')
+      await field(wrapper).trigger('change')
+
+      expect(selects(wrapper)).toEqual([])
+    })
+
+    it('passes step, min, max, placeholder, aria-label and decimal input mode to the field', () => {
+      const wrapper = mountPicker({
+        modelValue: 3,
+        step: 0.5,
+        min: 1,
+        max: 20,
+        inputPlaceholder: 'Type a number',
+        inputLabel: 'Number of trees',
+      })
+      const input = field(wrapper)
+
+      expect(input.attributes()).toMatchObject({
+        type: 'number',
+        inputmode: 'decimal',
+        step: '0.5',
+        min: '1',
+        max: '20',
+        placeholder: 'Type a number',
+        'aria-label': 'Number of trees',
+      })
+    })
+
+    it('names the field after the label by default', () => {
+      expect(field(mountPicker({ modelValue: 3 })).attributes('aria-label')).toBe('How many trees?')
+    })
+
+    it('prevents the wheel from changing the focused field only', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+      const input = field(wrapper)
+
+      const unfocused = new WheelEvent('wheel', { cancelable: true })
+      input.element.dispatchEvent(unfocused)
+      expect(unfocused.defaultPrevented).toBe(false)
+
+      input.element.focus()
+      const focused = new WheelEvent('wheel', { cancelable: true })
+      input.element.dispatchEvent(focused)
+      expect(focused.defaultPrevented).toBe(true)
+    })
+  })
+
+  describe('rows under the segments', () => {
+    it('shows the result slot with the value while an amount is picked', () => {
+      const wrapper = mountPicker(
+        { modelValue: 2 },
+        { result: `<template #result="{ value }"><b class="res">{{ value }}</b></template>` },
+      )
+
+      expect(wrapper.get('.gs-amount-picker__result .res').text()).toBe('2')
+      expect(wrapper.find('.gs-amount-picker__empty').exists()).toBe(false)
+    })
+
+    it('shows the empty text while no amount is picked', () => {
+      const wrapper = mountPicker({ emptyText: 'Choose how many' })
+
+      expect(wrapper.get('.gs-amount-picker__empty').text()).toBe('Choose how many')
+      expect(wrapper.find('.gs-amount-picker__result').exists()).toBe(false)
+    })
+
+    it('falls back to the translated empty text and prefers the empty slot', () => {
+      expect(mountPicker().get('.gs-amount-picker__empty').text()).toBe('Pick an amount')
+
+      const wrapper = mountPicker({ emptyText: 'x' }, { empty: '<em>Nothing yet</em>' })
+      expect(wrapper.get('.gs-amount-picker__empty').text()).toBe('Nothing yet')
+    })
+
+    it('shows the field, unit and aside instead of the result or empty row while Other is on', () => {
+      const wrapper = mountPicker(
+        { modelValue: 3, unitLabel: 'trees' },
+        {
+          'field-aside': `<template #field-aside="{ value }"><b class="aside">{{ value }}!</b></template>`,
+        },
+      )
+
+      expect(wrapper.find('.gs-amount-picker__result').exists()).toBe(false)
+      expect(wrapper.find('.gs-amount-picker__empty').exists()).toBe(false)
+      expect(wrapper.get('.gs-amount-picker__unit').text()).toBe('trees')
+      expect(wrapper.get('.gs-amount-picker__aside .aside').text()).toBe('3!')
+    })
+
+    it('shows the result or empty row again after Other is closed', async () => {
+      const wrapper = mountPicker({ modelValue: 3 }, { result: '<span class="res">Result</span>' })
+
+      await other(wrapper).trigger('click')
+
+      expect(wrapper.find('.res').exists()).toBe(true)
+    })
+  })
+
+  describe('validation', () => {
+    const tooBig = (value: number) => value <= 10 || 'Too many'
+
+    it('shows the message of the first failing rule once the user typed', async () => {
+      const wrapper = mountPicker({ modelValue: 3, rules: [tooBig] })
+      expect(wrapper.find('.gs-amount-picker__error').exists()).toBe(false)
+
+      await type(wrapper, '11')
+
+      const error = wrapper.get('.gs-amount-picker__error')
+      expect(error.text()).toBe('Too many')
+      expect(field(wrapper).attributes('aria-invalid')).toBe('true')
+      expect(field(wrapper).attributes('aria-describedby')).toBe(error.attributes('id'))
+    })
+
+    it('clears the message when the value passes', async () => {
+      const wrapper = mountPicker({ modelValue: 3, rules: [tooBig] })
+
+      await type(wrapper, '11')
+      await type(wrapper, '5')
+
+      expect(wrapper.find('.gs-amount-picker__error').exists()).toBe(false)
+      expect(field(wrapper).attributes('aria-invalid')).toBeUndefined()
+    })
+  })
+
+  describe('disabled', () => {
+    it('disables every button and the field', () => {
+      const wrapper = mountPicker({ modelValue: 3, disabled: true })
+
+      expect(buttons(wrapper).every((button) => button.attributes('disabled') !== undefined)).toBe(
+        true,
+      )
+      expect(field(wrapper).attributes('disabled')).toBeDefined()
+      expect(wrapper.classes()).toContain('gs-amount-picker--disabled')
+    })
+
+    it('emits nothing for clicks or typing', async () => {
+      const wrapper = mountPicker({ modelValue: 3, disabled: true })
+
+      await buttons(wrapper)[0].trigger('click')
+      await other(wrapper).trigger('click')
+      await type(wrapper, '9')
+      await field(wrapper).trigger('change')
+
+      expect(wrapper.emitted()).not.toHaveProperty('update:model-value')
+      expect(wrapper.emitted()).not.toHaveProperty('select')
+    })
+  })
+})

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import GsTag from '@/components/GsTag.vue'
 
-const colorOptions = ['beige', 'black', 'pastel-green', 'grey', 'emerald-green']
+const colorOptions = ['beige', 'black', 'pastel-green', 'grey', 'emerald-green', 'soft-green']
 
 const meta: Meta<typeof GsTag> = {
   title: 'Components/Tags',
@@ -24,6 +24,10 @@ const meta: Meta<typeof GsTag> = {
     bold: {
       control: 'boolean',
       description: 'Whether the text should be bold',
+    },
+    pill: {
+      control: 'boolean',
+      description: 'Fully rounded tag with more padding',
     },
   },
   parameters: {},
@@ -70,4 +74,13 @@ export const Variants: Story = {
       </div>
     `,
   }),
+}
+
+export const SoftGreenPill: Story = {
+  args: {
+    label: 'American Forests',
+    backgroundColor: 'soft-green',
+    icon: 'mdi-heart-outline',
+    pill: true,
+  },
 }
