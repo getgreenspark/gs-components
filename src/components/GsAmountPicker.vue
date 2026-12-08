@@ -65,6 +65,8 @@ const slots = defineSlots<{
   empty?(): unknown
   /** Sits at the end of the field, e.g. a total. */
   'field-aside'?(props: { value: number }): unknown
+  /** Sits at the end of the label's row, e.g. a unit switch. */
+  'label-aside'?(): unknown
 }>()
 
 const { t } = useTranslate()
@@ -151,7 +153,10 @@ function onWheel(event: WheelEvent) {
 
 <template>
   <div :class="['gs-amount-picker', { 'gs-amount-picker--disabled': disabled }]">
-    <span v-if="label" class="gs-amount-picker__label">{{ label }}</span>
+    <div v-if="label || $slots['label-aside']" class="gs-amount-picker__header">
+      <span v-if="label" class="gs-amount-picker__label">{{ label }}</span>
+      <slot name="label-aside" />
+    </div>
     <div
       class="gs-amount-picker__options"
       role="group"
@@ -243,6 +248,14 @@ function onWheel(event: WheelEvent) {
   &--disabled {
     opacity: 0.6;
   }
+}
+
+.gs-amount-picker__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
 }
 
 .gs-amount-picker__label {

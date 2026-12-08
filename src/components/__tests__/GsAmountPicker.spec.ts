@@ -44,6 +44,13 @@ const updates = (wrapper: ReturnType<typeof mountPicker>) =>
 const selects = (wrapper: ReturnType<typeof mountPicker>) => wrapper.emitted('select') ?? []
 
 describe('GsAmountPicker', () => {
+  it('puts the label-aside slot on the label row', () => {
+    const wrapper = mountPicker({}, { 'label-aside': '<button data-testid="unit">Kg</button>' })
+    const header = wrapper.find('.gs-amount-picker__header')
+    expect(header.find('.gs-amount-picker__label').exists()).toBe(true)
+    expect(header.find('[data-testid="unit"]').exists()).toBe(true)
+  })
+
   describe('markup', () => {
     it('renders a group named by the label with one button per preset and Other', () => {
       const wrapper = mountPicker()
