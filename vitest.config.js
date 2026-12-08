@@ -6,9 +6,9 @@ import viteConfig from './vite.config';
 const dirname = typeof __dirname !== 'undefined' ? __dirname : path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig(mergeConfig(viteConfig, {
     test: {
-        extends: true,
-        // Vuetify ships .css imports that Node cannot load, so Vite transforms it for unit specs.
+        // Vuetify components import their CSS, which Node cannot load; Vite transforms them instead.
         server: { deps: { inline: ['vuetify'] } },
+        extends: true,
         projects: [
             {
                 plugins: [
