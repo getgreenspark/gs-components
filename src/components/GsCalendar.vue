@@ -115,15 +115,30 @@ function pickYear(value: number) {
   view.value = 'days'
 }
 
+// A menu that stays open on clicks inside it turns Enter into a move to the next button, so Enter
+// would not pick a day. Keeping Enter in the calendar lets it press the focused button.
+function keepEnter(event: KeyboardEvent) {
+  event.stopPropagation()
+}
+
 function pickDays(value: unknown) {
   const picked = ([] as unknown[]).concat(value).map((day) => new Date(day as Date))
-  if (props.range) emit('update:modelValue', picked)
-  else if (picked[0]) emit('update:modelValue', picked[0])
+  if (!props.range) {
+    if (picked[0]) emit('update:modelValue', picked[0])
+    return
+  }
+  // Vuetify clears a range when its first day is clicked again. Here that click ends the range on
+  // the same day, the way Vuetify ends any range: at the end of its last day.
+  const [start] = dates.value
+  if (!picked.length && dates.value.length === 1 && start) {
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 23, 59, 59, 999)
+    emit('update:modelValue', [start, end])
+  } else emit('update:modelValue', picked)
 }
 </script>
 
 <template>
-  <v-sheet class="gs-calendar" rounded="lg" elevation="8">
+  <v-sheet class="gs-calendar" rounded="lg" elevation="8" @keydown.enter="keepEnter">
     <div class="gs-calendar__header">
       <v-btn
         variant="text"
