@@ -29,9 +29,20 @@ const emit = defineEmits<{
 const YEARS_BACK = 10
 const YEARS_AHEAD = 5
 
-const toDate = (value: Date | string | undefined) => (value ? new Date(value) : undefined)
-const minDate = computed(() => toDate(props.min))
-const maxDate = computed(() => toDate(props.max))
+// A bound names a day. Vuetify greys out a day once `min` is after its midnight or `max` before
+// it, so a bound that keeps a time (a `Date`, or a date-only string read as UTC midnight) would
+// grey out its own day. Read `YYYY-MM-DD` as a local day, and stretch the bound over its whole day.
+function toBoundDay(value: Date | string | undefined, edge: 'start' | 'end'): Date | undefined {
+  if (!value) return undefined
+  const ymd = typeof value === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value) : null
+  const date = ymd ? new Date(+ymd[1], +ymd[2] - 1, +ymd[3]) : new Date(value)
+  if (Number.isNaN(date.getTime())) return undefined
+  return edge === 'start'
+    ? new Date(date.getFullYear(), date.getMonth(), date.getDate())
+    : new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999)
+}
+const minDate = computed(() => toBoundDay(props.min, 'start'))
+const maxDate = computed(() => toBoundDay(props.max, 'end'))
 const dates = computed(() =>
   props.modelValue ? ([] as Date[]).concat(props.modelValue) : ([] as Date[]),
 )

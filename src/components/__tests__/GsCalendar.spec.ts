@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 
 import GsCalendar from '../GsCalendar.vue'
@@ -15,6 +15,9 @@ const byTestId = (wrapper: ReturnType<typeof mountCalendar>, id: string) =>
   wrapper.find(`[data-testid="${id}"]`)
 const years = (wrapper: ReturnType<typeof mountCalendar>) =>
   wrapper.findAll('.v-date-picker-years__content .v-btn').map((year) => year.text())
+// Vuetify marks only the days that can be picked with their date.
+const pickableDays = (wrapper: ReturnType<typeof mountCalendar>) =>
+  wrapper.findAll('[data-v-date]').map((day) => day.attributes('data-v-date'))
 
 describe('GsCalendar', () => {
   // jsdom has no scrollIntoView, which the year list calls to show the current year.
@@ -104,5 +107,33 @@ describe('GsCalendar', () => {
 
     expect(single.emitted('update:modelValue')).toEqual([[start]])
     expect(range.emitted('update:modelValue')).toEqual([[[start, end]]])
+  })
+
+  describe('bounds', () => {
+    const zone = process.env.TZ
+
+    afterEach(() => {
+      process.env.TZ = zone
+    })
+
+    it('lets the first day of a date-only min be picked east of UTC', () => {
+      process.env.TZ = 'Europe/Berlin'
+      const wrapper = mountCalendar({ min: '2026-11-03' })
+
+      expect(pickableDays(wrapper)[0]).toBe('2026-11-03')
+    })
+
+    it('lets the last day of a date-only max be picked west of UTC', () => {
+      process.env.TZ = 'America/New_York'
+      const wrapper = mountCalendar({ max: '2026-11-20' })
+
+      expect(pickableDays(wrapper).at(-1)).toBe('2026-11-20')
+    })
+
+    it('lets the day of a min that carries a time be picked', () => {
+      const wrapper = mountCalendar({ min: new Date(2026, 10, 3, 14, 20) })
+
+      expect(pickableDays(wrapper)[0]).toBe('2026-11-03')
+    })
   })
 })
