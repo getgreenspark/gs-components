@@ -151,6 +151,9 @@ const allowedColorModes = computed<GsColorMode[]>(() =>
 }
 
 .gs-color-picker-swatch {
+  // Anchors its screen-reader label: placed against a far-off ancestor instead, the label can
+  // stretch a scroll container the picker sits in (a dialog body), leaving empty space below it.
+  position: relative;
   cursor: pointer;
   height: 20px;
   width: 20px;
