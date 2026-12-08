@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { VCard, VCardText, VColorPicker, VIcon, VMenu, VTextField } from 'vuetify/components'
 import { useTranslate } from '@tolgee/vue'
 
@@ -34,20 +34,52 @@ const placeholderText = computed(() => props.placeholder ?? t.value('select_a_co
 const allowedColorModes = computed<GsColorMode[]>(() =>
   props.colorModes?.length ? props.colorModes : ['hex'],
 )
+const openLabel = computed(() =>
+  props.modelValue
+    ? t.value('color_picker_open', { color: props.modelValue })
+    : t.value('color_picker_open_empty'),
+)
+const pickerLabel = computed(() =>
+  props.label ? t.value('color_picker_for', { label: props.label }) : t.value('color_picker'),
+)
+
+const open = ref(false)
+
+function openMenu() {
+  if (!props.disabled) open.value = true
+}
+
+// The clear icon goes away with the value, so focus returns to the field instead of the page.
+function clear(event: Event) {
+  emit('update:modelValue', '')
+  ;(event.currentTarget as HTMLElement).closest<HTMLElement>('.gs-color-picker')?.focus()
+}
 </script>
 
 <template>
-  <v-menu :close-on-content-click="false" close-on-back location="top" min-width="0px" offset="15">
+  <v-menu
+    v-model="open"
+    :close-on-content-click="false"
+    :disabled="disabled"
+    close-on-back
+    location="top"
+    min-width="0px"
+    offset="15"
+  >
     <template #activator="{ props: menuProps }">
       <div
-        :aria-label="`Open color picker. Current color: ${modelValue || 'white'}`"
+        :aria-disabled="disabled || undefined"
+        :aria-label="openLabel"
         :class="['gs-color-picker', { 'gs-color-picker-disabled': disabled }]"
+        :tabindex="disabled ? -1 : 0"
         role="button"
-        tabindex="0"
         v-bind="menuProps"
         @click.stop
+        @keydown.enter.prevent="openMenu"
+        @keydown.space.prevent="openMenu"
       >
         <label v-if="label" class="gs-color-picker-label">{{ label }}</label>
+        <!-- The wrapper is the one tab stop; the read-only input only shows the value. -->
         <v-text-field
           :aria-label="label || placeholderText"
           :disabled="disabled"
@@ -55,6 +87,7 @@ const allowedColorModes = computed<GsColorMode[]>(() =>
           :placeholder="placeholderText"
           flat
           readonly
+          tabindex="-1"
           variant="outlined"
           @update:model-value="emit('update:modelValue', $event)"
         >
@@ -62,18 +95,18 @@ const allowedColorModes = computed<GsColorMode[]>(() =>
             <div
               :style="{ backgroundColor: modelValue || '#FFFFFF' }"
               class="gs-color-picker-swatch"
-            >
-              <span class="sr-only">{{ modelValue || 'white' }}</span>
-            </div>
+            />
           </template>
           <template v-if="clearable && modelValue && !disabled" #append>
             <v-icon
-              aria-label="Clear color selection"
+              :aria-label="t('clear_color')"
               icon="mdi-close"
               role="button"
               size="small"
               tabindex="0"
-              @click.stop="emit('update:modelValue', '')"
+              @click.stop="clear"
+              @keydown.enter.prevent.stop="clear"
+              @keydown.space.prevent.stop="clear"
             />
           </template>
         </v-text-field>
@@ -83,7 +116,7 @@ const allowedColorModes = computed<GsColorMode[]>(() =>
     <v-card>
       <v-card-text class="pa-0">
         <v-color-picker
-          :aria-label="`Color picker for ${label || 'color selection'}`"
+          :aria-label="pickerLabel"
           :model-value="modelValue"
           :modes="allowedColorModes"
           @update:model-value="emit('update:modelValue', $event)"
@@ -168,17 +201,5 @@ const allowedColorModes = computed<GsColorMode[]>(() =>
     outline: 2px solid var(--ui-green);
     outline-offset: 2px;
   }
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 </style>

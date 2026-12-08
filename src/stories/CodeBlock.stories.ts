@@ -34,6 +34,8 @@ export const Light: Story = { args: { title: 'Widget code', variant: 'light' } }
 export const WithoutTitle: Story = {}
 
 export const LongLine: Story = {
+  // A fixed-width frame: the centred layout would size the block to its longest line.
+  decorators: [() => ({ template: '<div style="width: 400px"><story /></div>' })],
   args: {
     title: 'HTML',
     code: '<a href="https://public.getgreenspark.com/PAGE_ID/YOUR_STORE" target="_blank" rel="nofollow"><img src="https://cdn.getgreenspark.com/widgets/static/static_badge_v2_en_white.svg" alt="Greenspark"></a>',

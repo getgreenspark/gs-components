@@ -42,6 +42,7 @@
     "chromatic": "npx chromatic --project-token=chpt_5517bfe6d8db85e --patch-build=add-visual-tests...master"
   },
   "dependencies": {
+    "@tolgee/core": "^5.33.2",
     "@tolgee/format-icu": "^5.29.5",
     "@tolgee/vue": "^5.29.5"
   },

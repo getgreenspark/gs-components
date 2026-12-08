@@ -7,11 +7,18 @@ import { createVuetify } from 'vuetify'
 import GsCopyButton from '../GsCopyButton.vue'
 
 vi.mock('@tolgee/vue', () => {
-  const strings: Record<string, string> = { copy: 'Copy', copied: 'Copied' }
+  const strings: Record<string, string> = {
+    copy: 'Copy',
+    copied: 'Copied',
+    copy_failed: 'Copy failed',
+  }
   return { useTranslate: () => ({ t: computed(() => (key: string) => strings[key] ?? key) }) }
 })
 
 const writeText = vi.fn()
+
+const label = (wrapper: ReturnType<typeof mountButton>) =>
+  wrapper.get('.gs-copy-button__label-text--current').text()
 
 function mountButton(props: Record<string, unknown> = {}) {
   return mount(GsCopyButton, {
@@ -43,7 +50,7 @@ describe('GsCopyButton', () => {
   it('shows the label when one is given', () => {
     const wrapper = mountButton({ label: 'Copy code' })
 
-    expect(wrapper.get('.gs-copy-button__label').text()).toBe('Copy code')
+    expect(label(wrapper)).toBe('Copy code')
     expect(wrapper.get('button').attributes('aria-label')).toBeUndefined()
   })
 
@@ -57,7 +64,8 @@ describe('GsCopyButton', () => {
     expect(wrapper.emitted('copied')).toHaveLength(1)
     expect(wrapper.emitted('error')).toBeUndefined()
     expect(wrapper.get('[role="status"]').text()).toBe('Copied')
-    expect(wrapper.get('button').attributes('aria-label')).toBe('Copied')
+    // The live region reports the result; the button's name stays fixed so it is not read twice.
+    expect(wrapper.get('button').attributes('aria-label')).toBe('Copy')
   })
 
   it('switches a labelled button to Copied and back after two seconds', async () => {
@@ -65,16 +73,16 @@ describe('GsCopyButton', () => {
 
     await wrapper.get('button').trigger('click')
     await flushPromises()
-    expect(wrapper.get('.gs-copy-button__label').text()).toBe('Copied')
+    expect(label(wrapper)).toBe('Copied')
     expect(wrapper.get('.gs-copy-button__icon').classes()).toContain('mdi-check')
 
     vi.advanceTimersByTime(1999)
     await flushPromises()
-    expect(wrapper.get('.gs-copy-button__label').text()).toBe('Copied')
+    expect(label(wrapper)).toBe('Copied')
 
     vi.advanceTimersByTime(1)
     await flushPromises()
-    expect(wrapper.get('.gs-copy-button__label').text()).toBe('Copy code')
+    expect(label(wrapper)).toBe('Copy code')
     expect(wrapper.get('.gs-copy-button__icon').classes()).toContain('mdi-content-copy')
     expect(wrapper.get('[role="status"]').text()).toBe('')
   })
@@ -90,7 +98,7 @@ describe('GsCopyButton', () => {
     vi.advanceTimersByTime(1500)
     await flushPromises()
 
-    expect(wrapper.get('.gs-copy-button__label').text()).toBe('Copied')
+    expect(label(wrapper)).toBe('Copied')
   })
 
   it('emits error and never copied when the clipboard rejects', async () => {
@@ -103,7 +111,49 @@ describe('GsCopyButton', () => {
 
     expect(wrapper.emitted('error')).toEqual([[reason]])
     expect(wrapper.emitted('copied')).toBeUndefined()
+    expect(wrapper.get('[role="status"]').text()).toBe('Copy failed')
+    expect(wrapper.get('.gs-copy-button__icon').classes()).toContain('mdi-alert-circle-outline')
+
+    vi.advanceTimersByTime(2000)
+    await flushPromises()
     expect(wrapper.get('[role="status"]').text()).toBe('')
+  })
+
+  it('shows Copy failed on a labelled button without changing its text cell', async () => {
+    writeText.mockRejectedValue(new Error('denied'))
+    const wrapper = mountButton({ label: 'Copy code' })
+
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+
+    expect(label(wrapper)).toBe('Copy failed')
+    // Every state's text stays in the DOM, so the button keeps the widest one's width.
+    expect(wrapper.findAll('.gs-copy-button__label-text').map((node) => node.text())).toEqual([
+      'Copy code',
+      'Copied',
+      'Copy failed',
+    ])
+  })
+
+  it('treats an empty label as none, so the button keeps an accessible name', () => {
+    const wrapper = mountButton({ label: '' })
+
+    expect(wrapper.get('button').attributes('aria-label')).toBe('Copy')
+    expect(wrapper.find('.gs-copy-button__label').exists()).toBe(false)
+  })
+
+  it('does nothing when it unmounts while the copy is still pending', async () => {
+    let finish: () => void = () => {}
+    writeText.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)))
+    const wrapper = mountButton()
+
+    await wrapper.get('button').trigger('click')
+    wrapper.unmount()
+    finish()
+    await flushPromises()
+
+    expect(wrapper.emitted('copied')).toBeUndefined()
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('emits error without throwing when the clipboard API is missing', async () => {

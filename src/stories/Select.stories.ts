@@ -35,6 +35,7 @@ export const Flags: Story = {
   render,
 }
 
+// Several picks do not fit a 160px field, so the selection slot shows the first one and a count.
 export const MultipleWithPlaceholder: Story = {
   args: {
     modelValue: [],
@@ -42,5 +43,13 @@ export const MultipleWithPlaceholder: Story = {
     placeholder: 'Country',
     items: ['Germany', 'Kenya', 'Brazil'],
   },
-  render,
+  render: (args: Record<string, unknown>) => ({
+    components: { GsSelect },
+    setup: () => ({ args }),
+    template: `<GsSelect v-bind="args" v-model="args.modelValue" style="width: 160px">
+      <template #selection="{ item, index }">
+        <span v-if="index === 0">{{ item.title }}<template v-if="args.modelValue.length > 1"> +{{ args.modelValue.length - 1 }}</template></span>
+      </template>
+    </GsSelect>`,
+  }),
 }

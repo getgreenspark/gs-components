@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { defineComponent, nextTick, ref } from 'vue'
 import { createVuetify } from 'vuetify'
 import { VSelect } from 'vuetify/components'
 
@@ -38,5 +39,23 @@ describe('GsSelect', () => {
 
     expect(onUpdate).toHaveBeenCalledWith('de')
     expect(wrapper.find('.picked').exists()).toBe(true)
+  })
+
+  it('forwards a slot that a consumer adds after mount', async () => {
+    const show = ref(false)
+    const Host = defineComponent({
+      components: { GsSelect },
+      setup: () => ({ show, items: [{ title: 'English', value: 'en' }] }),
+      template: `<GsSelect model-value="en" :items="items">
+        <template v-if="show" #selection><b class="late">late</b></template>
+      </GsSelect>`,
+    })
+    const wrapper = mount(Host, { global: { plugins: [createVuetify()] } })
+    expect(wrapper.find('.late').exists()).toBe(false)
+
+    show.value = true
+    await nextTick()
+
+    expect(wrapper.find('.late').exists()).toBe(true)
   })
 })

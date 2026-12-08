@@ -3,7 +3,9 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { VIcon } from 'vuetify/components'
 import { useTranslate } from '@tolgee/vue'
 
-const COPIED_MS = 2000
+const RESET_MS = 2000
+
+type CopyState = 'idle' | 'copied' | 'failed'
 
 const props = withDefaults(
   defineProps<{
@@ -22,11 +24,31 @@ const emit = defineEmits<{
 
 const { t } = useTranslate()
 
-const copied = ref(false)
+const state = ref<CopyState>('idle')
 let timer: ReturnType<typeof setTimeout> | undefined
+let unmounted = false
 
 const isDisabled = computed(() => props.disabled || props.text === '')
-const text = computed(() => (copied.value ? t.value('copied') : (props.label ?? t.value('copy'))))
+// An empty label counts as no label, so the button always has an accessible name.
+const iconOnly = computed(() => !props.label)
+// Every state's text sits in one grid cell, so the button keeps the width of the widest one.
+const labels = computed<Record<CopyState, string>>(() => ({
+  idle: props.label || t.value('copy'),
+  copied: t.value('copied'),
+  failed: t.value('copy_failed'),
+}))
+const icon = computed(
+  () =>
+    ({ idle: 'mdi-content-copy', copied: 'mdi-check', failed: 'mdi-alert-circle-outline' })[
+      state.value
+    ],
+)
+
+function show(next: CopyState) {
+  state.value = next
+  clearTimeout(timer)
+  timer = setTimeout(() => (state.value = 'idle'), RESET_MS)
+}
 
 async function copy() {
   if (isDisabled.value) return
@@ -34,16 +56,20 @@ async function copy() {
     if (!navigator.clipboard?.writeText) throw new Error('Clipboard API is not available')
     await navigator.clipboard.writeText(props.text)
   } catch (reason) {
+    if (unmounted) return
+    show('failed')
     emit('error', reason)
     return
   }
-  copied.value = true
-  clearTimeout(timer)
-  timer = setTimeout(() => (copied.value = false), COPIED_MS)
+  if (unmounted) return
+  show('copied')
   emit('copied')
 }
 
-onBeforeUnmount(() => clearTimeout(timer))
+onBeforeUnmount(() => {
+  unmounted = true
+  clearTimeout(timer)
+})
 </script>
 
 <template>
@@ -52,18 +78,27 @@ onBeforeUnmount(() => clearTimeout(timer))
     :class="[
       'gs-copy-button',
       props.size && `gs-copy-button--${props.size}`,
-      { 'gs-copy-button--icon-only': !props.label, 'gs-copy-button--copied': copied },
+      `gs-copy-button--${state}`,
+      { 'gs-copy-button--icon-only': iconOnly },
     ]"
     :disabled="isDisabled"
-    :aria-label="props.label ? undefined : text"
+    :aria-label="iconOnly ? t('copy') : undefined"
     @click="copy"
   >
-    <v-icon class="gs-copy-button__icon" aria-hidden="true">
-      {{ copied ? 'mdi-check' : 'mdi-content-copy' }}
-    </v-icon>
-    <span v-if="props.label" class="gs-copy-button__label">{{ text }}</span>
+    <v-icon class="gs-copy-button__icon" aria-hidden="true">{{ icon }}</v-icon>
+    <span v-if="!iconOnly" class="gs-copy-button__label">
+      <span
+        v-for="(labelText, labelState) in labels"
+        :key="labelState"
+        :class="[
+          'gs-copy-button__label-text',
+          { 'gs-copy-button__label-text--current': labelState === state },
+        ]"
+        >{{ labelText }}</span
+      >
+    </span>
     <span class="gs-copy-button__status" role="status" aria-live="polite">
-      {{ copied ? t('copied') : '' }}
+      {{ state === 'idle' ? '' : labels[state] }}
     </span>
   </button>
 </template>
@@ -117,6 +152,10 @@ onBeforeUnmount(() => clearTimeout(timer))
     color: var(--gs-copy-button-copied-color);
   }
 
+  &--failed {
+    color: var(--ui-red);
+  }
+
   &:hover:not(:disabled) {
     border-color: var(--gs-copy-button-copied-color);
   }
@@ -132,12 +171,25 @@ onBeforeUnmount(() => clearTimeout(timer))
   }
 }
 
+.gs-copy-button__label {
+  display: inline-grid;
+}
+
+.gs-copy-button__label-text {
+  grid-area: 1 / 1;
+  visibility: hidden;
+
+  &--current {
+    visibility: visible;
+  }
+}
+
 .gs-copy-button__icon {
   font-size: var(--gs-copy-button-icon-size);
   color: inherit;
 }
 
-// Announced to screen readers only; the visible label already shows the state.
+// Announces the copy result to screen readers; the button's name stays the same.
 .gs-copy-button__status {
   position: absolute;
   width: 1px;

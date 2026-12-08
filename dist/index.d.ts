@@ -28,7 +28,7 @@ declare module 'vue' {
         GsFilter: (typeof import('./components/GsFilter.vue'))['default'];
         GsTabs: (typeof import('./components/GsTabs.vue'))['default'];
         GsTag: (typeof import('./components/GsTag.vue'))['default'];
-        GsSelect: (typeof import('./components/GsSelect.vue'))['default'];
+        GsSelect: (typeof import('vuetify/components'))['VSelect'];
         GsDivider: (typeof import('./components/GsDivider.vue'))['default'];
         GsInput: (typeof import('./components/GsInput.vue'))['default'];
         GsDateInput: (typeof import('./components/GsDateInput.vue'))['default'];
