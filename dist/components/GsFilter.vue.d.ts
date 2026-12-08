@@ -20,26 +20,13 @@ type __VLS_Props = {
     allowedDates?: (date: unknown) => boolean;
     loading?: boolean;
 };
-declare function __VLS_template(): {
-    attrs: Partial<{}>;
-    slots: Readonly<{
-        icon?(props: {
-            category: GsFilterCategory;
-            active: boolean;
-        }): unknown;
-    }> & {
-        icon?(props: {
-            category: GsFilterCategory;
-            active: boolean;
-        }): unknown;
-    };
-    refs: {
-        root: HTMLDivElement;
-    };
-    rootEl: HTMLDivElement;
+type __VLS_Slots = {
+    icon?(props: {
+        category: GsFilterCategory;
+        active: boolean;
+    }): unknown;
 };
-type __VLS_TemplateResult = ReturnType<typeof __VLS_template>;
-declare const __VLS_component: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {} & {
+declare const __VLS_base: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {} & {
     "update:modelValue": (value: string) => any;
     "update:date": (value: Date | Date[]) => any;
 }, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{
@@ -47,17 +34,16 @@ declare const __VLS_component: import('vue').DefineComponent<__VLS_Props, {}, {}
     "onUpdate:date"?: ((value: Date | Date[]) => any) | undefined;
 }>, {
     loading: boolean;
-    allowedDates: (date: unknown) => boolean;
-    minDate: Date | string;
-    maxDate: Date | string;
     variant: "dark" | "light";
+    allowedDates: (date: unknown) => boolean;
     date: Date | Date[] | null;
-}, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
-    root: HTMLDivElement;
-}, HTMLDivElement>;
-declare const _default: __VLS_WithTemplateSlots<typeof __VLS_component, __VLS_TemplateResult["slots"]>;
+    minDate: string | Date;
+    maxDate: string | Date;
+}, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, HTMLDivElement>;
+declare const __VLS_export: __VLS_WithSlots<typeof __VLS_base, __VLS_Slots>;
+declare const _default: typeof __VLS_export;
 export default _default;
-type __VLS_WithTemplateSlots<T, S> = T & {
+type __VLS_WithSlots<T, S> = T & {
     new (): {
         $slots: S;
     };

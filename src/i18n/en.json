@@ -10,5 +10,14 @@
     "array_min_length": "Please select at least {limit} items!",
     "positive_integer": "Please provide a positive integer!"
   },
-  "set_your_own": "Set your own"
+  "set_your_own": "Set your own",
+  "copy": "Copy",
+  "copied": "Copied",
+  "copy_failed": "Copy failed",
+  "select_a_color": "Select a color",
+  "color_picker": "Color picker",
+  "color_picker_for": "Color picker for {label}",
+  "color_picker_open": "Open color picker. Current color: {color}",
+  "color_picker_open_empty": "Open color picker. No color selected",
+  "clear_color": "Clear color selection"
 }

@@ -4,9 +4,13 @@ import './assets/style/variables.css'
 
 import GsAlertBar from './components/GsAlertBar.vue'
 import GsButton from './components/GsButton.vue'
+import GsCopyButton from './components/GsCopyButton.vue'
+import GsCodeBlock from './components/GsCodeBlock.vue'
+import GsColorPicker, { type GsColorMode } from './components/GsColorPicker.vue'
 import GsFilter, { type GsFilterCategory } from './components/GsFilter.vue'
 import GsTabs, { type TabItem } from './components/GsTabs.vue'
 import GsTag from './components/GsTag.vue'
+import GsSelect from './components/GsSelect.vue'
 import GsDivider from './components/GsDivider.vue'
 import GsInput from './components/GsInput.vue'
 import GsDateInput from './components/GsDateInput.vue'
@@ -33,9 +37,14 @@ declare module 'vue' {
   export interface GlobalComponents {
     GsButton: (typeof import('./components/GsButton.vue'))['default']
     GsAlertBar: (typeof import('./components/GsAlertBar.vue'))['default']
+    GsCopyButton: (typeof import('./components/GsCopyButton.vue'))['default']
+    GsCodeBlock: (typeof import('./components/GsCodeBlock.vue'))['default']
+    GsColorPicker: (typeof import('./components/GsColorPicker.vue'))['default']
     GsFilter: (typeof import('./components/GsFilter.vue'))['default']
     GsTabs: (typeof import('./components/GsTabs.vue'))['default']
     GsTag: (typeof import('./components/GsTag.vue'))['default']
+    // GsSelect passes every prop, event and slot through to v-select, so it is typed as one.
+    GsSelect: (typeof import('vuetify/components'))['VSelect']
     GsDivider: (typeof import('./components/GsDivider.vue'))['default']
     GsInput: (typeof import('./components/GsInput.vue'))['default']
     GsDateInput: (typeof import('./components/GsDateInput.vue'))['default']
@@ -54,9 +63,14 @@ export {
   GsAlertBar,
   GsFilter,
   type GsFilterCategory,
+  GsCopyButton,
+  GsCodeBlock,
+  GsColorPicker,
+  type GsColorMode,
   GsTabs,
   type TabItem,
   GsTag,
+  GsSelect,
   GsDivider,
   GsInput,
   GsDateInput,
@@ -81,8 +95,12 @@ const components = {
   GsButton,
   GsAlertBar,
   GsFilter,
+  GsCopyButton,
+  GsCodeBlock,
+  GsColorPicker,
   GsTabs,
   GsTag,
+  GsSelect,
   GsDivider,
   GsInput,
   GsDateInput,
