@@ -35,8 +35,8 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_Props, {}, {}, {},
 }>, {
     loading: boolean;
     variant: "dark" | "light";
-    allowedDates: (date: unknown) => boolean;
     date: Date | Date[] | null;
+    allowedDates: (date: unknown) => boolean;
     minDate: string | Date;
     maxDate: string | Date;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, HTMLDivElement>;

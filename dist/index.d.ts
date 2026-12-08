@@ -3,6 +3,8 @@ import { default as GsButton } from './components/GsButton.vue';
 import { default as GsCopyButton } from './components/GsCopyButton.vue';
 import { default as GsCodeBlock } from './components/GsCodeBlock.vue';
 import { default as GsColorPicker, GsColorMode } from './components/GsColorPicker.vue';
+import { default as GsAmountPicker, GsAmountPreset } from './components/GsAmountPicker.vue';
+import { default as GsMediaCard } from './components/GsMediaCard.vue';
 import { default as GsFilter, GsFilterCategory } from './components/GsFilter.vue';
 import { default as GsTabs, TabItem } from './components/GsTabs.vue';
 import { default as GsTag } from './components/GsTag.vue';
@@ -26,6 +28,8 @@ declare module 'vue' {
         GsCodeBlock: (typeof import('./components/GsCodeBlock.vue'))['default'];
         GsColorPicker: (typeof import('./components/GsColorPicker.vue'))['default'];
         GsFilter: (typeof import('./components/GsFilter.vue'))['default'];
+        GsMediaCard: (typeof import('./components/GsMediaCard.vue'))['default'];
+        GsAmountPicker: (typeof import('./components/GsAmountPicker.vue'))['default'];
         GsTabs: (typeof import('./components/GsTabs.vue'))['default'];
         GsTag: (typeof import('./components/GsTag.vue'))['default'];
         GsSelect: (typeof import('vuetify/components'))['VSelect'];
@@ -41,7 +45,7 @@ declare module 'vue' {
         GsLayoutCard: (typeof import('./components/GsLayoutCard.vue'))['default'];
     }
 }
-export { GsButton, GsAlertBar, GsFilter, type GsFilterCategory, GsCopyButton, GsCodeBlock, GsColorPicker, type GsColorMode, GsTabs, type TabItem, GsTag, GsSelect, GsDivider, GsInput, GsDateInput, RulesMixin, GsActionButton, type ActionButtonItem, GsActionCard, GsTooltip, GsPresetInput, GsSimpleTable, type SimpleTableColumn, type SimpleTableItem, GsLayoutCard, type GsLayoutCardVariant, type GsLayoutCardTitleTag, type GsLayoutCardTitleSize, type GsLayoutCardContentGap, type GsLayoutCardPadding, };
+export { GsButton, GsAlertBar, GsFilter, type GsFilterCategory, GsMediaCard, GsAmountPicker, type GsAmountPreset, GsCopyButton, GsCodeBlock, GsColorPicker, type GsColorMode, GsTabs, type TabItem, GsTag, GsSelect, GsDivider, GsInput, GsDateInput, RulesMixin, GsActionButton, type ActionButtonItem, GsActionCard, GsTooltip, GsPresetInput, GsSimpleTable, type SimpleTableColumn, type SimpleTableItem, GsLayoutCard, type GsLayoutCardVariant, type GsLayoutCardTitleTag, type GsLayoutCardTitleSize, type GsLayoutCardContentGap, type GsLayoutCardPadding, };
 declare const GsComponents: {
     install(app: {
         component: (name: string, component: unknown) => unknown;
