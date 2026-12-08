@@ -18,7 +18,8 @@ export default defineConfig({
     }),
     vuetify({ autoImport: true }),
     dts({
-      outDir: 'dist',
+      outDirs: 'dist',
+      processor: 'vue',
       insertTypesEntry: true,
       tsconfigPath: './tsconfig.app.json',
       include: ['src/components/*.vue', 'src/components/**/*.vue', 'src/*.ts', 'src/plugins/*.ts'],
