@@ -24,6 +24,7 @@ const props = withDefaults(
     maxDate?: Date | string
     /** Which days the date option's calendar offers. */
     allowedDates?: (date: unknown) => boolean
+    loading?: boolean
   }>(),
   {
     variant: 'dark',
@@ -31,6 +32,7 @@ const props = withDefaults(
     minDate: undefined,
     maxDate: undefined,
     allowedDates: undefined,
+    loading: false,
   },
 )
 
@@ -79,6 +81,14 @@ function pickDates(value: Date | Date[] | null) {
   if (category.value !== props.modelValue) emit('update:modelValue', category.value)
   calendarCategory.value = null
 }
+
+// While loading, each option is a placeholder pill of its own size, so the bar does not jump
+// when the options appear. Without categories yet, three short pills hold the place.
+const placeholders = computed(() =>
+  props.categories.length
+    ? props.categories
+    : [1, 2, 3].map((n) => ({ title: '', value: `placeholder-${n}` })),
+)
 
 // How much of the next option stays in view when the selected one is scrolled into view.
 const PEEK = 48
@@ -129,6 +139,16 @@ watch(
 )
 
 watch(() => props.categories, updateFades, { flush: 'post' })
+
+// The options replace the placeholders: bring the selected one into view and set the fades.
+watch(
+  () => props.loading,
+  () => {
+    revealActive('auto')
+    updateFades()
+  },
+  { flush: 'post' },
+)
 </script>
 
 <template>
@@ -140,29 +160,50 @@ watch(() => props.categories, updateFades, { flush: 'post' })
       { 'gs-filter--fade-start': canScrollStart, 'gs-filter--fade-end': canScrollEnd },
     ]"
     role="group"
+    :aria-busy="loading || undefined"
     @scroll.passive="updateFades"
   >
-    <button
-      v-for="category in categories"
-      :key="category.value"
-      type="button"
-      :class="['gs-filter__option', { 'gs-filter__option--active': category.value === modelValue }]"
-      :style="category.activeColor ? { '--gs-filter-active-bg': category.activeColor } : undefined"
-      :disabled="category.disabled"
-      :aria-pressed="category.value === modelValue"
-      :aria-haspopup="category.date ? 'dialog' : undefined"
-      :aria-expanded="category.date ? calendarCategory?.value === category.value : undefined"
-      @click="select(category, $event)"
-    >
-      <slot name="icon" :category="category" :active="category.value === modelValue">
-        <v-icon
-          v-if="category.date"
-          :icon="category.date === 'range' ? 'mdi-calendar-range-outline' : 'mdi-calendar-outline'"
-          size="18"
-        />
-      </slot>
-      <span class="gs-filter__title">{{ category.title }}</span>
-    </button>
+    <template v-if="loading">
+      <span
+        v-for="category in placeholders"
+        :key="category.value"
+        class="gs-filter__option gs-filter__option--placeholder"
+        aria-hidden="true"
+      >
+        <slot name="icon" :category="category" :active="false" />
+        <span class="gs-filter__title">{{ category.title }}</span>
+      </span>
+    </template>
+    <template v-else>
+      <button
+        v-for="category in categories"
+        :key="category.value"
+        type="button"
+        :class="[
+          'gs-filter__option',
+          { 'gs-filter__option--active': category.value === modelValue },
+        ]"
+        :style="
+          category.activeColor ? { '--gs-filter-active-bg': category.activeColor } : undefined
+        "
+        :disabled="category.disabled"
+        :aria-pressed="category.value === modelValue"
+        :aria-haspopup="category.date ? 'dialog' : undefined"
+        :aria-expanded="category.date ? calendarCategory?.value === category.value : undefined"
+        @click="select(category, $event)"
+      >
+        <slot name="icon" :category="category" :active="category.value === modelValue">
+          <v-icon
+            v-if="category.date"
+            :icon="
+              category.date === 'range' ? 'mdi-calendar-range-outline' : 'mdi-calendar-outline'
+            "
+            size="18"
+          />
+        </slot>
+        <span class="gs-filter__title">{{ category.title }}</span>
+      </button>
+    </template>
     <v-menu
       v-if="hasDateOption"
       v-model="isCalendarOpen"
@@ -266,6 +307,26 @@ watch(() => props.categories, updateFades, { flush: 'post' })
     box-shadow: var(--gs-filter-active-shadow);
   }
 
+  &--placeholder {
+    min-width: 72px;
+    min-height: 32px;
+    background:
+      linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 60%) 50%, transparent 100%) 0 0 /
+        200% 100% no-repeat,
+      rgb(255 255 255 / 45%);
+    cursor: default;
+    animation: gs-filter-shimmer 1.4s ease-in-out infinite;
+
+    // Keeps the option's size; only the pill shows.
+    > * {
+      visibility: hidden;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
   &:disabled {
     opacity: 0.4;
     cursor: not-allowed;
@@ -274,6 +335,20 @@ watch(() => props.categories, updateFades, { flush: 'post' })
   &:focus-visible {
     outline: 2px solid var(--ui-green);
     outline-offset: 0;
+  }
+}
+
+@keyframes gs-filter-shimmer {
+  from {
+    background-position:
+      100% 0,
+      0 0;
+  }
+
+  to {
+    background-position:
+      -100% 0,
+      0 0;
   }
 }
 </style>

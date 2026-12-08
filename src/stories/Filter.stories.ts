@@ -27,6 +27,11 @@ const meta: Meta<typeof GsFilter> = {
       options: ['dark', 'light'],
       description: 'Colour of the selected pill: `dark` (black, white text) or `light` (white).',
     },
+    loading: {
+      control: 'boolean',
+      description:
+        'Shows a placeholder pill per category (three without categories) until the options are known.',
+    },
   },
 }
 
@@ -155,4 +160,13 @@ export const DateOption: Story = {
     },
     template: `<GsFilter v-bind="args" v-model="args.modelValue" v-model:date="args.date" :categories="categories()" />`,
   }),
+}
+
+export const Loading: Story = {
+  args: {
+    modelValue: 'all',
+    categories,
+    loading: true,
+  },
+  render,
 }

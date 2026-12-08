@@ -18,6 +18,7 @@ type __VLS_Props = {
     maxDate?: Date | string;
     /** Which days the date option's calendar offers. */
     allowedDates?: (date: unknown) => boolean;
+    loading?: boolean;
 };
 declare function __VLS_template(): {
     attrs: Partial<{}>;
@@ -45,6 +46,7 @@ declare const __VLS_component: import('vue').DefineComponent<__VLS_Props, {}, {}
     "onUpdate:modelValue"?: ((value: string) => any) | undefined;
     "onUpdate:date"?: ((value: Date | Date[]) => any) | undefined;
 }>, {
+    loading: boolean;
     allowedDates: (date: unknown) => boolean;
     minDate: Date | string;
     maxDate: Date | string;
