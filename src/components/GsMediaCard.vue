@@ -36,7 +36,14 @@ defineSlots<{
 <template>
   <article :class="['gs-media-card', { 'gs-media-card--selected': selected }]">
     <div class="gs-media-card__band" :style="{ backgroundColor: bandColor }">
-      <img v-if="imageSrc" class="gs-media-card__image" :src="imageSrc" :alt="imageAlt" />
+      <img
+        v-if="imageSrc"
+        class="gs-media-card__image"
+        :src="imageSrc"
+        :alt="imageAlt"
+        loading="lazy"
+        decoding="async"
+      />
       <div class="gs-media-card__title-row">
         <component :is="titleTag" class="gs-media-card__title">{{ title }}</component>
         <div v-if="$slots['title-action']" class="gs-media-card__title-action">

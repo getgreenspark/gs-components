@@ -74,13 +74,6 @@ const matchesPreset = (value: number) => props.presets.some((preset) => preset.v
 // Once on, "Other" stays on, so a typed value that equals a preset never switches the segment.
 const other = ref(props.modelValue > 0 && !matchesPreset(props.modelValue))
 
-watch(
-  () => props.modelValue,
-  (value) => {
-    if (!other.value && value > 0 && !matchesPreset(value)) other.value = true
-  },
-)
-
 const otherText = computed(() => props.otherLabel ?? t.value('amount_picker_other'))
 const emptyContent = computed(() => props.emptyText ?? t.value('amount_picker_empty'))
 const showResult = computed(() => !other.value && props.modelValue > 0 && !!slots.result)
@@ -117,6 +110,7 @@ const parsedDraft = computed(() => parse(draft.value))
 watch(
   () => props.modelValue,
   (value) => {
+    if (!other.value && value > 0 && !matchesPreset(value)) other.value = true
     if (parse(draft.value) !== value) draft.value = value > 0 ? String(value) : ''
   },
 )
@@ -125,7 +119,6 @@ async function toggleOther() {
   // Once on, "Other" stays on: only a preset leaves custom mode, so the field never disappears.
   if (props.disabled || other.value) return
   other.value = true
-  draft.value = props.modelValue > 0 ? String(props.modelValue) : ''
   emit('update:model-value', props.modelValue)
   await nextTick()
   input.value?.focus()
@@ -312,7 +305,7 @@ function onWheel(event: WheelEvent) {
   min-height: 56px;
   padding: 0 16px;
   border-radius: 12px;
-  background: var(--gs-amount-picker-result-bg, #eef3f1);
+  background: var(--gs-amount-picker-result-bg, var(--ui-green-soft));
 }
 
 .gs-amount-picker__empty {
