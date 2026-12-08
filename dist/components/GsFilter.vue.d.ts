@@ -1,30 +1,49 @@
-import { PropType } from 'vue';
-export interface Category {
+export interface GsFilterCategory {
     title: string;
     value: string;
+    disabled?: boolean;
+    activeColor?: string;
 }
-declare const _default: import('vue').DefineComponent<import('vue').ExtractPropTypes<{
-    modelValue: {
-        type: PropType<string>;
+type __VLS_Props = {
+    modelValue?: string;
+    categories: GsFilterCategory[];
+    variant?: 'dark' | 'light';
+    loading?: boolean;
+};
+declare function __VLS_template(): {
+    attrs: Partial<{}>;
+    slots: Readonly<{
+        icon?(props: {
+            category: GsFilterCategory;
+            active: boolean;
+        }): unknown;
+    }> & {
+        icon?(props: {
+            category: GsFilterCategory;
+            active: boolean;
+        }): unknown;
     };
-    categories: {
-        type: PropType<Category[]>;
-        default: () => never[];
+    refs: {
+        root: HTMLDivElement;
     };
-}>, {}, {}, {}, {
-    searchByCategory(value: string): void;
-}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, "update:modelValue"[], "update:modelValue", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
-    modelValue: {
-        type: PropType<string>;
-    };
-    categories: {
-        type: PropType<Category[]>;
-        default: () => never[];
-    };
-}>> & Readonly<{
-    "onUpdate:modelValue"?: ((...args: any[]) => any) | undefined;
+    rootEl: HTMLDivElement;
+};
+type __VLS_TemplateResult = ReturnType<typeof __VLS_template>;
+declare const __VLS_component: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {} & {
+    "update:modelValue": (value: string) => any;
+}, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{
+    "onUpdate:modelValue"?: ((value: string) => any) | undefined;
 }>, {
-    categories: Category[];
-}, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, {}, any>;
+    loading: boolean;
+    variant: "dark" | "light";
+}, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
+    root: HTMLDivElement;
+}, HTMLDivElement>;
+declare const _default: __VLS_WithTemplateSlots<typeof __VLS_component, __VLS_TemplateResult["slots"]>;
 export default _default;
+type __VLS_WithTemplateSlots<T, S> = T & {
+    new (): {
+        $slots: S;
+    };
+};
 //# sourceMappingURL=GsFilter.vue.d.ts.map
