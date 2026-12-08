@@ -27,6 +27,11 @@ const meta: Meta<typeof GsFilter> = {
       options: ['dark', 'light'],
       description: 'Colour of the selected pill: `dark` (black, white text) or `light` (white).',
     },
+    size: {
+      control: 'select',
+      options: ['default', 'small'],
+      description: '`small` is a compact 28px bar, e.g. a unit switch beside a label.',
+    },
     loading: {
       control: 'boolean',
       description:
@@ -67,6 +72,19 @@ export const Light: Story = {
     modelValue: 'all',
     categories,
     variant: 'light',
+  },
+  render,
+}
+
+export const Small: Story = {
+  args: {
+    modelValue: 'bottles',
+    categories: [
+      { title: 'Bottles', value: 'bottles' },
+      { title: 'Kg', value: 'kilograms' },
+    ],
+    variant: 'light',
+    size: 'small',
   },
   render,
 }

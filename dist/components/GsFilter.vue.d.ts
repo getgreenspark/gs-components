@@ -10,6 +10,8 @@ type __VLS_Props = {
     modelValue?: string;
     categories: GsFilterCategory[];
     variant?: 'dark' | 'light';
+    /** 'small' is a compact 28px bar, e.g. a unit switch beside a label. */
+    size?: 'default' | 'small';
     /** The date or range picked for a date option (`v-model:date`). */
     date?: Date | Date[] | null;
     /** The first day the date option's calendar offers. */
@@ -33,6 +35,7 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_Props, {}, {}, {},
     "onUpdate:modelValue"?: ((value: string) => any) | undefined;
     "onUpdate:date"?: ((value: Date | Date[]) => any) | undefined;
 }>, {
+    size: "small" | "default";
     loading: boolean;
     variant: "dark" | "light";
     date: Date | Date[] | null;
