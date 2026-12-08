@@ -15,6 +15,11 @@ export default defineConfig(
       server: { deps: { inline: ['vuetify'] } },
       extends: true,
       projects: [
+        // Vitest 3.2 runs only the listed projects, so the component specs need their own.
+        {
+          extends: true,
+          test: { name: 'unit', include: ['src/**/__tests__/**/*.spec.ts'] },
+        },
         {
           plugins: [
             storybookTest({
