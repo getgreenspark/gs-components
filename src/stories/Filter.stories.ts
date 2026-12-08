@@ -130,6 +130,8 @@ export const DateOption: Story = {
       { title: 'Custom', value: 'custom', date: 'range' },
     ],
     date: null,
+    minDate: new Date('2024-02-01'),
+    maxDate: new Date(),
   },
   render: (args) => ({
     components: { GsFilter },

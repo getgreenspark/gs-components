@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import GsCalendar from './GsCalendar.vue'
 
 export interface GsFilterCategory {
   title: string
@@ -17,12 +18,18 @@ const props = withDefaults(
     variant?: 'dark' | 'light'
     /** The date or range picked for a date option (`v-model:date`). */
     date?: Date | Date[] | null
+    /** The first day the date option's calendar offers. */
+    minDate?: Date | string
+    /** The last day the date option's calendar offers. */
+    maxDate?: Date | string
     /** Which days the date option's calendar offers. */
     allowedDates?: (date: unknown) => boolean
   }>(),
   {
     variant: 'dark',
     date: null,
+    minDate: undefined,
+    maxDate: undefined,
     allowedDates: undefined,
   },
 )
@@ -163,12 +170,12 @@ watch(() => props.categories, updateFades, { flush: 'post' })
       :close-on-content-click="false"
       location="bottom start"
     >
-      <v-date-picker
+      <GsCalendar
         :model-value="pickedDates"
-        :multiple="calendarCategory?.date === 'range' ? 'range' : false"
+        :range="calendarCategory?.date === 'range'"
+        :min="minDate"
+        :max="maxDate"
         :allowed-dates="allowedDates"
-        color="green"
-        hide-header
         class="gs-filter__calendar"
         @update:model-value="pickDates"
       />

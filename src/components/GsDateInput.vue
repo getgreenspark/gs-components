@@ -1,20 +1,31 @@
 <script setup lang="ts">
-import { VDateInput } from 'vuetify/labs/VDateInput'
+import { computed, ref } from 'vue'
+import GsCalendar from './GsCalendar.vue'
 
-// The dashboard's date field: one date, or a range with `range`. Other field props (label,
-// clearable, readonly, allowed-dates, min, max…) pass through to Vuetify's date input.
+// The dashboard's date field: one date, or a range with `range`. The dates are picked from the
+// calendar, not typed. Other field props (label, clearable, rules, error…) pass through to the
+// text field.
 defineOptions({ inheritAttrs: false })
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     modelValue?: Date | Date[] | null
     range?: boolean
     hideDetails?: boolean
+    /** The first day that can be picked. */
+    min?: Date | string
+    /** The last day that can be picked. */
+    max?: Date | string
+    /** Which days can be picked. */
+    allowedDates?: (date: unknown) => boolean
   }>(),
   {
     modelValue: null,
     range: false,
     hideDetails: true,
+    min: undefined,
+    max: undefined,
+    allowedDates: undefined,
   },
 )
 
@@ -22,26 +33,62 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: Date | Date[] | null): void
 }>()
 
+const isOpen = ref(false)
+// The first end of a range, held until the second end is picked.
+const picked = ref<Date[] | null>(null)
+
 // "8 December 2026", as the dashboard writes a date.
 const longDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' })
-const formatLongDate = (date: unknown): string =>
-  longDate.format(new Date(date as string | number | Date))
+const text = computed(() => {
+  const dates = props.modelValue ? ([] as Date[]).concat(props.modelValue) : []
+  if (!dates.length) return ''
+  const first = longDate.format(new Date(dates[0]))
+  if (!props.range || dates.length < 2) return first
+  return `${first} - ${longDate.format(new Date(dates[dates.length - 1]))}`
+})
+
+function open(value: boolean) {
+  isOpen.value = value
+  picked.value = null
+}
+
+function pick(value: Date | Date[]) {
+  if (Array.isArray(value) && value.length < 2) {
+    picked.value = value
+    return
+  }
+  emit('update:modelValue', value)
+  open(false)
+}
 </script>
 
 <template>
-  <VDateInput
-    v-bind="$attrs"
-    :model-value="modelValue"
-    :multiple="range ? 'range' : false"
-    :display-format="formatLongDate"
-    :hide-details="hideDetails"
-    class="gs-date-input"
-    color="green"
-    prepend-icon=""
-    :prepend-inner-icon="range ? 'mdi-calendar-range-outline' : 'mdi-calendar-outline'"
-    variant="outlined"
-    @update:model-value="
-      (value: unknown) => emit('update:modelValue', value as Date | Date[] | null)
-    "
-  />
+  <v-menu
+    :model-value="isOpen"
+    :close-on-content-click="false"
+    location="bottom start"
+    @update:model-value="open"
+  >
+    <template #activator="{ props: activator }">
+      <v-text-field
+        v-bind="{ ...$attrs, ...activator }"
+        :model-value="text"
+        :hide-details="hideDetails"
+        class="gs-date-input"
+        color="green"
+        :prepend-inner-icon="range ? 'mdi-calendar-range-outline' : 'mdi-calendar-outline'"
+        variant="outlined"
+        readonly
+        @update:model-value="(value: string | null) => value || emit('update:modelValue', null)"
+      />
+    </template>
+    <GsCalendar
+      :model-value="picked ?? modelValue"
+      :range="range"
+      :min="min"
+      :max="max"
+      :allowed-dates="allowedDates"
+      @update:model-value="pick"
+    />
+  </v-menu>
 </template>

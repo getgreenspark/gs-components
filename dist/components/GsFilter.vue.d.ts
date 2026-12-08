@@ -12,6 +12,10 @@ type __VLS_Props = {
     variant?: 'dark' | 'light';
     /** The date or range picked for a date option (`v-model:date`). */
     date?: Date | Date[] | null;
+    /** The first day the date option's calendar offers. */
+    minDate?: Date | string;
+    /** The last day the date option's calendar offers. */
+    maxDate?: Date | string;
     /** Which days the date option's calendar offers. */
     allowedDates?: (date: unknown) => boolean;
 };
@@ -41,9 +45,11 @@ declare const __VLS_component: import('vue').DefineComponent<__VLS_Props, {}, {}
     "onUpdate:modelValue"?: ((value: string) => any) | undefined;
     "onUpdate:date"?: ((value: Date | Date[]) => any) | undefined;
 }>, {
+    allowedDates: (date: unknown) => boolean;
+    minDate: Date | string;
+    maxDate: Date | string;
     variant: "dark" | "light";
     date: Date | Date[] | null;
-    allowedDates: (date: unknown) => boolean;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
     root: HTMLDivElement;
 }, HTMLDivElement>;

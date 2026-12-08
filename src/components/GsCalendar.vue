@@ -1,0 +1,221 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+
+/**
+ * A calendar with a month button and a year button in its header: each opens its own list.
+ * Built from Vuetify's date picker parts, whose own header has one button for both.
+ */
+const props = withDefaults(
+  defineProps<{
+    /** The picked date, or the dates of the range with `range`. */
+    modelValue?: Date | Date[] | null
+    /** Pick a range: the first click starts it, the second ends it. */
+    range?: boolean
+    /** The first day that can be picked. */
+    min?: Date | string
+    /** The last day that can be picked. */
+    max?: Date | string
+    /** Which days can be picked. */
+    allowedDates?: (date: unknown) => boolean
+  }>(),
+  { modelValue: null, range: false, min: undefined, max: undefined, allowedDates: undefined },
+)
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: Date | Date[]): void
+}>()
+
+// Without a bound the year list stays near today instead of Vuetify's 150 years.
+const YEARS_BACK = 10
+const YEARS_AHEAD = 5
+
+const toDate = (value: Date | string | undefined) => (value ? new Date(value) : undefined)
+const minDate = computed(() => toDate(props.min))
+const maxDate = computed(() => toDate(props.max))
+const dates = computed(() =>
+  props.modelValue ? ([] as Date[]).concat(props.modelValue) : ([] as Date[]),
+)
+// The days grid shades the days it is given, so a range given by its two ends gets the days between.
+const shownDates = computed(() => {
+  const [first] = dates.value
+  const last = dates.value[dates.value.length - 1]
+  if (!props.range || dates.value.length < 2) return dates.value
+  const days: Date[] = []
+  for (const day = new Date(first); day <= last; day.setDate(day.getDate() + 1)) {
+    days.push(new Date(day.getFullYear(), day.getMonth(), day.getDate()))
+  }
+  return days
+})
+
+function startingMonth(): Date {
+  const first = dates.value[0] ?? new Date()
+  if (minDate.value && first < minDate.value) return minDate.value
+  if (maxDate.value && first > maxDate.value) return maxDate.value
+  return first
+}
+
+const month = ref(startingMonth().getMonth())
+const year = ref(startingMonth().getFullYear())
+const view = ref<'days' | 'months' | 'years'>('days')
+
+const monthName = computed(() =>
+  new Intl.DateTimeFormat('en-GB', { month: 'long' }).format(new Date(year.value, month.value, 1)),
+)
+const today = new Date().getFullYear()
+const firstYear = computed(() => minDate.value ?? new Date(today - YEARS_BACK, 0, 1))
+const lastYear = computed(() => maxDate.value ?? new Date(today + YEARS_AHEAD, 11, 31))
+
+const canGoBack = computed(
+  () => !minDate.value || new Date(year.value, month.value, 1) > minDate.value,
+)
+const canGoForward = computed(
+  () => !maxDate.value || new Date(year.value, month.value + 1, 1) <= maxDate.value,
+)
+
+function isAnyDayAllowed(from: Date, to: Date): boolean {
+  if (!props.allowedDates) return true
+  for (const day = new Date(from); day <= to; day.setDate(day.getDate() + 1)) {
+    if (props.allowedDates(new Date(day))) return true
+  }
+  return false
+}
+const isMonthAllowed = (value: number) =>
+  isAnyDayAllowed(new Date(year.value, value, 1), new Date(year.value, value + 1, 0))
+const isYearAllowed = (value: number) =>
+  isAnyDayAllowed(new Date(value, 0, 1), new Date(value, 11, 31))
+
+function toggle(next: 'months' | 'years') {
+  view.value = view.value === next ? 'days' : next
+}
+
+function step(by: number) {
+  const next = new Date(year.value, month.value + by, 1)
+  month.value = next.getMonth()
+  year.value = next.getFullYear()
+}
+
+function pickMonth(value: number) {
+  month.value = value
+  view.value = 'days'
+}
+
+function pickYear(value: number) {
+  year.value = value
+  view.value = 'days'
+}
+
+function pickDays(value: unknown) {
+  const picked = ([] as unknown[]).concat(value).map((day) => new Date(day as Date))
+  if (props.range) emit('update:modelValue', picked)
+  else if (picked[0]) emit('update:modelValue', picked[0])
+}
+</script>
+
+<template>
+  <v-sheet class="gs-calendar" rounded="lg" elevation="8">
+    <div class="gs-calendar__header">
+      <v-btn
+        variant="text"
+        rounded
+        class="gs-calendar__month"
+        data-testid="gs-calendar-month"
+        :aria-expanded="view === 'months'"
+        @click="toggle('months')"
+      >
+        {{ monthName }}
+      </v-btn>
+      <v-btn
+        variant="text"
+        rounded
+        class="gs-calendar__year"
+        data-testid="gs-calendar-year"
+        :aria-expanded="view === 'years'"
+        @click="toggle('years')"
+      >
+        {{ year }}
+      </v-btn>
+      <v-spacer />
+      <template v-if="view === 'days'">
+        <v-btn
+          icon="mdi-chevron-left"
+          variant="text"
+          density="comfortable"
+          aria-label="Previous month"
+          data-testid="gs-calendar-prev"
+          :disabled="!canGoBack"
+          @click="step(-1)"
+        />
+        <v-btn
+          icon="mdi-chevron-right"
+          variant="text"
+          density="comfortable"
+          aria-label="Next month"
+          data-testid="gs-calendar-next"
+          :disabled="!canGoForward"
+          @click="step(1)"
+        />
+      </template>
+    </div>
+    <v-date-picker-months
+      v-if="view === 'months'"
+      :model-value="month"
+      :year="year"
+      :min="minDate"
+      :max="maxDate"
+      :allowed-months="isMonthAllowed"
+      color="green"
+      @update:model-value="pickMonth"
+    />
+    <v-date-picker-years
+      v-else-if="view === 'years'"
+      :model-value="year"
+      :min="firstYear"
+      :max="lastYear"
+      :allowed-years="isYearAllowed"
+      color="green"
+      @update:model-value="pickYear"
+    />
+    <v-date-picker-month
+      v-else
+      :model-value="shownDates"
+      :month="month"
+      :year="year"
+      :min="minDate"
+      :max="maxDate"
+      :multiple="range ? 'range' : false"
+      :allowed-dates="allowedDates"
+      color="green"
+      @update:model-value="pickDays"
+      @update:month="month = $event"
+      @update:year="year = $event"
+    />
+  </v-sheet>
+</template>
+
+<style scoped>
+.gs-calendar {
+  width: 328px;
+  max-width: calc(100vw - 32px);
+  padding-bottom: 8px;
+}
+
+.gs-calendar__header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 12px 4px 16px;
+}
+
+.gs-calendar__month,
+.gs-calendar__year {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.gs-calendar__month[aria-expanded='true'],
+.gs-calendar__year[aria-expanded='true'] {
+  background: rgb(0 0 0 / 6%);
+}
+</style>

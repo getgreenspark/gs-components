@@ -151,7 +151,7 @@ describe('GsFilter with a date option', () => {
     })
   }
   const calendar = (wrapper: ReturnType<typeof mountDates>) =>
-    wrapper.findComponent({ name: 'VDatePicker' })
+    wrapper.findComponent({ name: 'GsCalendar' })
 
   it('opens a calendar and selects the option only once both ends of the range are picked', async () => {
     const wrapper = mountDates()
@@ -195,15 +195,15 @@ describe('GsFilter with a date option', () => {
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
-  it('passes the allowed dates to the calendar and marks the option as opening one', async () => {
+  it('passes the bounds to the calendar and marks the option as opening one', async () => {
     const allowedDates = (date: unknown) => new Date(date as Date) <= june
-    const wrapper = mountDates({ allowedDates })
+    const wrapper = mountDates({ allowedDates, minDate: march, maxDate: june })
     const option = wrapper.findAll('button')[1]
 
     expect(option.attributes('aria-haspopup')).toBe('dialog')
     await option.trigger('click')
 
     expect(option.attributes('aria-expanded')).toBe('true')
-    expect(calendar(wrapper).props('allowedDates')).toBe(allowedDates)
+    expect(calendar(wrapper).props()).toMatchObject({ allowedDates, min: march, max: june })
   })
 })

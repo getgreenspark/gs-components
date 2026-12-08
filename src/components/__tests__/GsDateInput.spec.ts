@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 
 import GsDateInput from '../GsDateInput.vue'
 import vuetify from '@/plugins/vuetify'
@@ -8,9 +9,21 @@ import vuetify from '@/plugins/vuetify'
 const march = new Date('2026-03-01')
 const june = new Date('2026-06-30')
 
-function mountInput(props: Partial<InstanceType<typeof GsDateInput>['$props']> = {}) {
-  return mount(GsDateInput, { props, global: { plugins: [vuetify] } })
+// The calendar opens in an overlay that jsdom cannot place; render the field and its content in line.
+const VMenu = {
+  props: ['modelValue'],
+  emits: ['update:modelValue'],
+  template: `<div>
+    <slot name="activator" :props="{ onClick: () => $emit('update:modelValue', true) }" />
+    <div v-if="modelValue"><slot /></div>
+  </div>`,
 }
+
+function mountInput(props: Partial<InstanceType<typeof GsDateInput>['$props']> = {}) {
+  return mount(GsDateInput, { props, global: { plugins: [vuetify], stubs: { VMenu } } })
+}
+const calendar = (wrapper: ReturnType<typeof mountInput>) =>
+  wrapper.findComponent({ name: 'GsCalendar' })
 
 describe('GsDateInput', () => {
   it.each([
@@ -22,19 +35,26 @@ describe('GsDateInput', () => {
     expect(wrapper.find('input').element.value).toBe(text)
   })
 
-  it('emits the dates the field picks', () => {
+  it('opens the calendar on click and emits a range once both ends are picked', async () => {
     const wrapper = mountInput({ range: true })
 
-    wrapper.findComponent({ name: 'VDateInput' }).vm.$emit('update:modelValue', [march, june])
+    await wrapper.find('.v-field').trigger('click')
+    calendar(wrapper).vm.$emit('update:modelValue', [march])
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
 
+    calendar(wrapper).vm.$emit('update:modelValue', [march, june])
+    await nextTick()
     expect(wrapper.emitted('update:modelValue')).toEqual([[[march, june]]])
+    expect(calendar(wrapper).exists()).toBe(false)
   })
 
-  it('passes field props such as a label through', () => {
+  it('cannot be typed in, and passes field props such as a label through', () => {
     const wrapper = mountInput({ label: 'Dates' } as Partial<
       InstanceType<typeof GsDateInput>['$props']
     >)
 
+    expect(wrapper.find('input').attributes('readonly')).toBeDefined()
     expect(wrapper.find('label').text()).toBe('Dates')
   })
 })
