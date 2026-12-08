@@ -1,5 +1,6 @@
 import { defineConfig, mergeConfig } from 'vitest/config'
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
+import { playwright } from '@vitest/browser-playwright'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -15,6 +16,11 @@ export default defineConfig(
       server: { deps: { inline: ['vuetify'] } },
       extends: true,
       projects: [
+        // Vitest runs only the listed projects, so the component specs need their own.
+        {
+          extends: true,
+          test: { name: 'unit', include: ['src/**/__tests__/**/*.spec.ts'] },
+        },
         {
           plugins: [
             storybookTest({
@@ -26,11 +32,10 @@ export default defineConfig(
             name: 'storybook',
             browser: {
               enabled: true,
-              provider: 'playwright',
+              provider: playwright(),
               headless: true,
               instances: [{ browser: 'chromium' }],
             },
-            setupFiles: ['./.storybook/vitest.setup.ts'],
           },
         },
       ],

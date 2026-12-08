@@ -14,16 +14,17 @@ type __VLS_Props = {
     /** Which days can be picked. */
     allowedDates?: (date: unknown) => boolean;
 };
-declare const _default: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {} & {
+declare const __VLS_export: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {} & {
     "update:modelValue": (value: Date | Date[]) => any;
 }, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{
     "onUpdate:modelValue"?: ((value: Date | Date[]) => any) | undefined;
 }>, {
     modelValue: Date | Date[] | null;
-    max: Date | string;
-    min: Date | string;
+    max: string | Date;
+    min: string | Date;
     range: boolean;
     allowedDates: (date: unknown) => boolean;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;
+declare const _default: typeof __VLS_export;
 export default _default;
 //# sourceMappingURL=GsCalendar.vue.d.ts.map

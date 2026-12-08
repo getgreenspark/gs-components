@@ -96,6 +96,17 @@ describe('GsCalendar', () => {
     expect(shaded[3]).toEqual(new Date(2026, 10, 6))
   })
 
+  it('ends a range on its first day when that day is clicked again', async () => {
+    const start = new Date(2026, 10, 12)
+    const wrapper = mountCalendar({ range: true, modelValue: [start] })
+
+    await wrapper.find('[data-v-date="2026-11-12"] .v-btn').trigger('click')
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([
+      [[start, new Date(2026, 10, 12, 23, 59, 59, 999)]],
+    ])
+  })
+
   it('emits one date, or every date of a range', () => {
     const single = mountCalendar()
     const range = mountCalendar({ range: true })

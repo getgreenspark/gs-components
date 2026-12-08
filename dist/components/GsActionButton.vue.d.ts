@@ -11,7 +11,7 @@ type ActionButtonProps = {
     fullWidth?: boolean;
     width?: string;
 };
-declare const _default: import('vue').DefineComponent<ActionButtonProps, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {} & {
+declare const __VLS_export: import('vue').DefineComponent<ActionButtonProps, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {} & {
     select: (item: ActionButtonItem, index: number) => any;
 }, string, import('vue').PublicProps, Readonly<ActionButtonProps> & Readonly<{
     onSelect?: ((item: ActionButtonItem, index: number) => any) | undefined;
@@ -19,5 +19,6 @@ declare const _default: import('vue').DefineComponent<ActionButtonProps, {}, {},
     label: string;
     items: ActionButtonItem[];
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;
+declare const _default: typeof __VLS_export;
 export default _default;
 //# sourceMappingURL=GsActionButton.vue.d.ts.map

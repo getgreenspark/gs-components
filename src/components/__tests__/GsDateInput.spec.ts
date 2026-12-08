@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
 import GsDateInput from '../GsDateInput.vue'
@@ -70,5 +70,41 @@ describe('GsDateInput', () => {
 
     expect(wrapper.find('input').attributes('readonly')).toBeDefined()
     expect(wrapper.find('label').text()).toBe('Dates')
+  })
+
+  describe('in its menu', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      document.body.innerHTML = ''
+    })
+
+    // Vuetify's menu turns Enter into a move to the next button unless the calendar keeps it.
+    it('lets Enter press the focused day', async () => {
+      // jsdom has neither visualViewport nor ResizeObserver; the real menu reads both.
+      vi.stubGlobal('visualViewport', new EventTarget())
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe = vi.fn()
+          unobserve = vi.fn()
+          disconnect = vi.fn()
+        },
+      )
+      const wrapper = mount(GsDateInput, {
+        attachTo: document.body,
+        props: { modelValue: march },
+        global: { plugins: [vuetify] },
+      })
+      await wrapper.find('.v-field').trigger('click')
+      await flushPromises()
+
+      const day = document.querySelector<HTMLElement>('[data-v-date="2026-03-12"] .v-btn')
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      day?.dispatchEvent(enter)
+
+      expect(day).not.toBeNull()
+      expect(enter.defaultPrevented).toBe(false)
+      wrapper.unmount()
+    })
   })
 })

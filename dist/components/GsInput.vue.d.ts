@@ -1,4 +1,6 @@
-declare const _default: import('vue').DefineComponent<import('vue').ExtractPropTypes<{
+declare const _default: typeof __VLS_export;
+export default _default;
+declare const __VLS_export: import('vue').DefineComponent<import('vue').ExtractPropTypes<{
     modelValue: {
         type: (StringConstructor | NumberConstructor)[];
     };
@@ -30,7 +32,7 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
         unique: <Type>(collection: Array<Type>) => (value: Type) => boolean;
         url: (value: string) => boolean | import('@tolgee/core').TranslationValue;
     };
-}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, {}, any>, import('vue').ComponentOptionsMixin, ("blur" | "update:modelValue" | "update:error")[], "blur" | "update:modelValue" | "update:error", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
+}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, {}, any>, import('vue').ComponentOptionsMixin, ("update:modelValue" | "blur" | "update:error")[], "update:modelValue" | "blur" | "update:error", import('vue').PublicProps, Readonly<import('vue').ExtractPropTypes<{
     modelValue: {
         type: (StringConstructor | NumberConstructor)[];
     };
@@ -48,5 +50,4 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
 }>, {
     hideDetails: boolean;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, {}, any>;
-export default _default;
 //# sourceMappingURL=GsInput.vue.d.ts.map
