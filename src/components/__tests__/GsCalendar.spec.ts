@@ -29,6 +29,15 @@ describe('GsCalendar', () => {
     expect(byTestId(wrapper, 'gs-calendar-year').text()).toBe('2026')
   })
 
+  // Six weeks for every month keeps the calendar one size, so its menu does not jump.
+  it('shows six weeks for a month that fits in four', () => {
+    const wrapper = mountCalendar({ modelValue: new Date(2026, 1, 10) })
+
+    expect(
+      wrapper.findAll('.v-date-picker-month__day:not(.v-date-picker-month__weekday)'),
+    ).toHaveLength(42)
+  })
+
   it('opens the month list from the month and returns to that month once one is picked', async () => {
     const wrapper = mountCalendar()
 

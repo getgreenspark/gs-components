@@ -135,7 +135,8 @@ function pickDays(value: unknown) {
         {{ year }}
       </v-btn>
       <v-spacer />
-      <template v-if="view === 'days'">
+      <!-- Hidden, not removed, outside the days so the header keeps its height. -->
+      <div :class="['gs-calendar__steps', { 'gs-calendar__steps--hidden': view !== 'days' }]">
         <v-btn
           icon="mdi-chevron-left"
           variant="text"
@@ -154,41 +155,44 @@ function pickDays(value: unknown) {
           :disabled="!canGoForward"
           @click="step(1)"
         />
-      </template>
+      </div>
     </div>
-    <v-date-picker-months
-      v-if="view === 'months'"
-      :model-value="month"
-      :year="year"
-      :min="minDate"
-      :max="maxDate"
-      :allowed-months="isMonthAllowed"
-      color="green"
-      @update:model-value="pickMonth"
-    />
-    <v-date-picker-years
-      v-else-if="view === 'years'"
-      :model-value="year"
-      :min="firstYear"
-      :max="lastYear"
-      :allowed-years="isYearAllowed"
-      color="green"
-      @update:model-value="pickYear"
-    />
-    <v-date-picker-month
-      v-else
-      :model-value="shownDates"
-      :month="month"
-      :year="year"
-      :min="minDate"
-      :max="maxDate"
-      :multiple="range ? 'range' : false"
-      :allowed-dates="allowedDates"
-      color="green"
-      @update:model-value="pickDays"
-      @update:month="month = $event"
-      @update:year="year = $event"
-    />
+    <div class="gs-calendar__body">
+      <v-date-picker-months
+        v-if="view === 'months'"
+        :model-value="month"
+        :year="year"
+        :min="minDate"
+        :max="maxDate"
+        :allowed-months="isMonthAllowed"
+        color="green"
+        @update:model-value="pickMonth"
+      />
+      <v-date-picker-years
+        v-else-if="view === 'years'"
+        :model-value="year"
+        :min="firstYear"
+        :max="lastYear"
+        :allowed-years="isYearAllowed"
+        color="green"
+        @update:model-value="pickYear"
+      />
+      <v-date-picker-month
+        v-else
+        :model-value="shownDates"
+        :month="month"
+        :year="year"
+        :min="minDate"
+        :max="maxDate"
+        :multiple="range ? 'range' : false"
+        :allowed-dates="allowedDates"
+        color="green"
+        weeks-in-month="static"
+        @update:model-value="pickDays"
+        @update:month="month = $event"
+        @update:year="year = $event"
+      />
+    </div>
   </v-sheet>
 </template>
 
@@ -214,9 +218,18 @@ function pickDays(value: unknown) {
   text-transform: none;
 }
 
-.gs-calendar :deep(.v-date-picker-years) {
-  height: auto;
-  max-height: 288px;
+/* One height for the days, months and years, so the menu does not jump between them. */
+.gs-calendar__body {
+  height: 288px;
+}
+
+.gs-calendar__body :deep(.v-date-picker-months),
+.gs-calendar__body :deep(.v-date-picker-years) {
+  height: 100%;
+}
+
+.gs-calendar__steps--hidden {
+  visibility: hidden;
 }
 
 .gs-calendar__month[aria-expanded='true'],
