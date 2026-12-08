@@ -30,8 +30,11 @@ const slotNames: string[] = Object.keys(useSlots())
   }
 
   // Vuetify pins the field input to the top for a floating label. This control has no label.
-  :deep(.v-field__input input) {
+  // The input sits after the 12px padding, so it must be 12px narrower than the field. A full-width input
+  // overflows it, and focusing it on click scrolls the field sideways, shifting the text left.
+  :deep(.v-field .v-field__input > input) {
     top: 0;
+    width: calc(100% - 12px);
     height: 100%;
     line-height: 40px;
     padding-top: 0;

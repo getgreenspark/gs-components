@@ -13134,7 +13134,7 @@ const Mg = /* @__PURE__ */ $e(Lg, [["render", Dg], ["__scopeId", "data-v-b020e60
       }))
     ]), 1040));
   }
-}), Gg = /* @__PURE__ */ $e(Ug, [["__scopeId", "data-v-6bd0f20a"]]), jg = /* @__PURE__ */ Ae({
+}), Gg = /* @__PURE__ */ $e(Ug, [["__scopeId", "data-v-b0f6f260"]]), jg = /* @__PURE__ */ Ae({
   name: "GsDivider",
   __name: "GsDivider",
   props: {
