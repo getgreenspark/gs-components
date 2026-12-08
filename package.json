@@ -46,7 +46,7 @@
     "@tolgee/vue": "^5.29.5"
   },
   "peerDependencies": {
-    "vue": "^3.5.13",
+    "vue": "^3.5.47",
     "vuetify": "^3.8.9"
   },
   "devDependencies": {
@@ -84,7 +84,7 @@
     "vite-plugin-vue-devtools": "^7.7.1",
     "vite-plugin-vuetify": "^2.1.0",
     "vitest": "^3.0.5",
-    "vue": "^3.5.13",
+    "vue": "^3.5.47",
     "vue-tsc": "^2.2.0",
     "vuetify": "^3.8.9"
   },
