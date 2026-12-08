@@ -73,12 +73,19 @@ defineSlots<{
   background: #fff;
   color: var(--ui-black);
   font-family: 'Cabin', sans-serif;
+  position: relative;
+  isolation: isolate;
   box-shadow: 0 2px 10px rgb(26 37 46 / 12%);
 
-  &--selected {
-    box-shadow:
-      0 0 0 2px var(--ui-green),
-      0 2px 10px rgb(26 37 46 / 12%);
+  // Drawn inside the card edge, over the band, so a scrolling parent never clips it.
+  &--selected::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border: 2px solid var(--ui-green);
+    border-radius: inherit;
+    pointer-events: none;
   }
 }
 
