@@ -49,6 +49,20 @@ describe('GsDateInput', () => {
     expect(calendar(wrapper).exists()).toBe(false)
   })
 
+  it.each([
+    ['a date', {}, null],
+    ['a range', { range: true }, []],
+  ])('clears %s to an empty value', async (_, props, empty) => {
+    const wrapper = mountInput({ ...props, clearable: true } as Partial<
+      InstanceType<typeof GsDateInput>['$props']
+    >)
+
+    wrapper.findComponent({ name: 'VTextField' }).vm.$emit('update:modelValue', null)
+    await nextTick()
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([[empty]])
+  })
+
   it('cannot be typed in, and passes field props such as a label through', () => {
     const wrapper = mountInput({ label: 'Dates' } as Partial<
       InstanceType<typeof GsDateInput>['$props']

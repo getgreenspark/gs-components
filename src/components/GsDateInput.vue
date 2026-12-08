@@ -79,7 +79,9 @@ function pick(value: Date | Date[]) {
         :prepend-inner-icon="range ? 'mdi-calendar-range-outline' : 'mdi-calendar-outline'"
         variant="outlined"
         readonly
-        @update:model-value="(value: string | null) => value || emit('update:modelValue', null)"
+        @update:model-value="
+          (value: string | null) => value || emit('update:modelValue', range ? [] : null)
+        "
       />
     </template>
     <GsCalendar

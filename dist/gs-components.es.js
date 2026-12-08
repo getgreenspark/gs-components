@@ -13161,7 +13161,7 @@ const Vs = /* @__PURE__ */ Ue(zh, [["render", Wh], ["__scopeId", "data-v-7750213
           "prepend-inner-icon": c.range ? "mdi-calendar-range-outline" : "mdi-calendar-outline",
           variant: "outlined",
           readonly: "",
-          "onUpdate:modelValue": d[0] || (d[0] = (h) => h || i("update:modelValue", null))
+          "onUpdate:modelValue": d[0] || (d[0] = (h) => h || i("update:modelValue", c.range ? [] : null))
         }), null, 16, ["model-value", "hide-details", "prepend-inner-icon"])
       ]),
       default: le(() => [
