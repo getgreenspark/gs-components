@@ -8,6 +8,7 @@ type __VLS_Props = {
     modelValue?: string;
     categories: GsFilterCategory[];
     variant?: 'dark' | 'light';
+    iconOnly?: boolean;
 };
 declare function __VLS_template(): {
     attrs: Partial<{}>;
@@ -34,6 +35,7 @@ declare const __VLS_component: import('vue').DefineComponent<__VLS_Props, {}, {}
     "onUpdate:modelValue"?: ((value: string) => any) | undefined;
 }>, {
     variant: "dark" | "light";
+    iconOnly: boolean;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
     root: HTMLDivElement;
 }, HTMLDivElement>;

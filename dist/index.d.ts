@@ -6,6 +6,7 @@ import { default as GsColorPicker, GsColorMode } from './components/GsColorPicke
 import { default as GsFilter, GsFilterCategory } from './components/GsFilter.vue';
 import { default as GsTabs, TabItem } from './components/GsTabs.vue';
 import { default as GsTag } from './components/GsTag.vue';
+import { default as GsSelect } from './components/GsSelect.vue';
 import { default as GsDivider } from './components/GsDivider.vue';
 import { default as GsInput } from './components/GsInput.vue';
 import { RulesMixin } from './helpers/RulesMixin';
@@ -26,6 +27,7 @@ declare module 'vue' {
         GsFilter: (typeof import('./components/GsFilter.vue'))['default'];
         GsTabs: (typeof import('./components/GsTabs.vue'))['default'];
         GsTag: (typeof import('./components/GsTag.vue'))['default'];
+        GsSelect: (typeof import('./components/GsSelect.vue'))['default'];
         GsDivider: (typeof import('./components/GsDivider.vue'))['default'];
         GsInput: (typeof import('./components/GsInput.vue'))['default'];
         RulesMixin: (typeof import('./helpers/RulesMixin.ts'))['RulesMixin'];
@@ -37,7 +39,7 @@ declare module 'vue' {
         GsLayoutCard: (typeof import('./components/GsLayoutCard.vue'))['default'];
     }
 }
-export { GsButton, GsAlertBar, GsFilter, type GsFilterCategory, GsCopyButton, GsCodeBlock, GsColorPicker, type GsColorMode, GsTabs, type TabItem, GsTag, GsDivider, GsInput, RulesMixin, GsActionButton, type ActionButtonItem, GsActionCard, GsTooltip, GsPresetInput, GsSimpleTable, type SimpleTableColumn, type SimpleTableItem, GsLayoutCard, type GsLayoutCardVariant, type GsLayoutCardTitleTag, type GsLayoutCardTitleSize, type GsLayoutCardContentGap, type GsLayoutCardPadding, };
+export { GsButton, GsAlertBar, GsFilter, type GsFilterCategory, GsCopyButton, GsCodeBlock, GsColorPicker, type GsColorMode, GsTabs, type TabItem, GsTag, GsSelect, GsDivider, GsInput, RulesMixin, GsActionButton, type ActionButtonItem, GsActionCard, GsTooltip, GsPresetInput, GsSimpleTable, type SimpleTableColumn, type SimpleTableItem, GsLayoutCard, type GsLayoutCardVariant, type GsLayoutCardTitleTag, type GsLayoutCardTitleSize, type GsLayoutCardContentGap, type GsLayoutCardPadding, };
 declare const GsComponents: {
     install(app: {
         component: (name: string, component: unknown) => unknown;

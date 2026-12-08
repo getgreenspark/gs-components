@@ -10,6 +10,7 @@ import GsColorPicker, { type GsColorMode } from './components/GsColorPicker.vue'
 import GsFilter, { type GsFilterCategory } from './components/GsFilter.vue'
 import GsTabs, { type TabItem } from './components/GsTabs.vue'
 import GsTag from './components/GsTag.vue'
+import GsSelect from './components/GsSelect.vue'
 import GsDivider from './components/GsDivider.vue'
 import GsInput from './components/GsInput.vue'
 import { RulesMixin } from './helpers/RulesMixin'
@@ -41,6 +42,7 @@ declare module 'vue' {
     GsFilter: (typeof import('./components/GsFilter.vue'))['default']
     GsTabs: (typeof import('./components/GsTabs.vue'))['default']
     GsTag: (typeof import('./components/GsTag.vue'))['default']
+    GsSelect: (typeof import('./components/GsSelect.vue'))['default']
     GsDivider: (typeof import('./components/GsDivider.vue'))['default']
     GsInput: (typeof import('./components/GsInput.vue'))['default']
     RulesMixin: (typeof import('./helpers/RulesMixin.ts'))['RulesMixin']
@@ -65,6 +67,7 @@ export {
   GsTabs,
   type TabItem,
   GsTag,
+  GsSelect,
   GsDivider,
   GsInput,
   RulesMixin,
@@ -93,6 +96,7 @@ const components = {
   GsColorPicker,
   GsTabs,
   GsTag,
+  GsSelect,
   GsDivider,
   GsInput,
   RulesMixin,

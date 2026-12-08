@@ -13,9 +13,12 @@ const props = withDefaults(
     modelValue?: string
     categories: GsFilterCategory[]
     variant?: 'dark' | 'light'
+    // Show only each option's icon slot; the title becomes the option's accessible name and tooltip.
+    iconOnly?: boolean
   }>(),
   {
     variant: 'dark',
+    iconOnly: false,
   },
 )
 
@@ -89,6 +92,7 @@ watch(() => props.categories, updateFades, { flush: 'post' })
     :class="[
       'gs-filter',
       `gs-filter--${variant}`,
+      { 'gs-filter--icon-only': iconOnly },
       { 'gs-filter--fade-start': canScrollStart, 'gs-filter--fade-end': canScrollEnd },
     ]"
     role="group"
@@ -102,10 +106,12 @@ watch(() => props.categories, updateFades, { flush: 'post' })
       :style="category.activeColor ? { '--gs-filter-active-bg': category.activeColor } : undefined"
       :disabled="category.disabled"
       :aria-pressed="category.value === modelValue"
+      :aria-label="iconOnly ? category.title : undefined"
+      :title="iconOnly ? category.title : undefined"
       @click="select(category)"
     >
       <slot name="icon" :category="category" :active="category.value === modelValue" />
-      <span class="gs-filter__title">{{ category.title }}</span>
+      <span v-if="!iconOnly" class="gs-filter__title">{{ category.title }}</span>
     </button>
   </div>
 </template>
@@ -202,5 +208,12 @@ watch(() => props.categories, updateFades, { flush: 'post' })
     outline: 2px solid var(--ui-green);
     outline-offset: 0;
   }
+}
+
+// Square options; same 40px bar height as the labelled filter.
+.gs-filter--icon-only .gs-filter__option {
+  justify-content: center;
+  min-width: 32px;
+  padding: 6px;
 }
 </style>
