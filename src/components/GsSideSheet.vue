@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { nextTick, useId, watch } from 'vue'
+import { mergeProps, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue'
 import { VDialog, VIcon } from 'vuetify/components'
 import { useTranslate } from '@tolgee/vue'
 
+// Extra attributes land on the visible panel, not on the dialog root: `class` and `content-class` are
+// merged with the sheet's own class, and `data-testid`, `id`, `style` and listeners go on the panel.
 defineOptions({ name: 'GsSideSheet', inheritAttrs: false })
 
 const props = withDefaults(
@@ -36,6 +38,15 @@ defineSlots<{
 
 const { t } = useTranslate()
 const titleId = useId()
+const attrs = useAttrs()
+const dialog = ref<{ contentEl?: HTMLElement } | null>(null)
+
+const panelClass = () => ['gs-side-sheet', attrs.class, attrs.contentClass, attrs['content-class']]
+const panelProps = () => {
+  const own = ['class', 'contentClass', 'content-class']
+  const rest = Object.fromEntries(Object.entries(attrs).filter(([key]) => !own.includes(key)))
+  return mergeProps(rest, { onKeydown: onPanelKeydown })
+}
 
 // The sheet is a right-anchored `v-dialog`: Vuetify traps focus, closes it on Escape or a click on the
 // scrim, blocks the page scroll, and stacks the menus and dialogs opened from it above it.
@@ -53,29 +64,65 @@ function onUpdate(open: boolean) {
   if (!open) close()
 }
 
+// Vuetify's Escape handler sits on the window and ignores these: an IME cancelling its candidate, and
+// a control inside the sheet that already used the key (e.g. cancelling a rename).
+function onPanelKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Escape') return
+  if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) event.stopPropagation()
+}
+
+// A menu item goes away with its menu, so the opener is then the menu's activator, which points at the
+// menu with `aria-controls` (Vuetify gives the menu overlay that id).
+function findOpener() {
+  const active = document.activeElement
+  if (!(active instanceof HTMLElement)) return null
+  const menuId = active.closest('.v-overlay')?.id
+  const activator = menuId
+    ? Array.from(document.querySelectorAll<HTMLElement>('[aria-controls]')).find(
+        (el) => el.getAttribute('aria-controls') === menuId,
+      )
+    : undefined
+  return activator ?? active
+}
+
 // Vuetify gives focus back only to the activator slot, which a sheet opened with `v-model` has not got.
+// Focus a consumer moved elsewhere on the page stays there: it is restored only from nowhere (body), from
+// inside the sheet, or from a dialog or menu that has closed (e.g. the confirm dialog that closed it).
+function restoreFocus() {
+  const active = document.activeElement
+  const inClosedOverlay = !!active?.closest('.v-overlay') && !active.closest('.v-overlay--active')
+  const mine =
+    !active ||
+    active === document.body ||
+    !!dialog.value?.contentEl?.contains(active) ||
+    inClosedOverlay
+  if (opener?.isConnected && opener !== document.body && mine) opener.focus()
+  opener = null
+}
+
 watch(
   () => props.modelValue,
   async (open) => {
     if (open) {
-      opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      opener = findOpener()
       return
     }
     await nextTick()
-    // Focus in another open dialog or menu stays there; a dialog that closed the sheet is gone by now.
-    const inOverlay = !!document.activeElement?.closest('.v-overlay--active')
-    if (opener?.isConnected && opener !== document.body && !inOverlay) opener.focus()
-    opener = null
+    restoreFocus()
   },
   { immediate: true },
 )
+
+// Not at once: while the dialog is still open, its focus retention would pull focus back in.
+onBeforeUnmount(() => nextTick(restoreFocus))
 </script>
 
 <template>
   <v-dialog
-    v-bind="$attrs"
+    ref="dialog"
     class="gs-side-sheet-root"
-    content-class="gs-side-sheet"
+    :content-class="panelClass()"
+    :content-props="panelProps()"
     scrim="#1a252e"
     transition="gs-side-sheet"
     :model-value="modelValue"

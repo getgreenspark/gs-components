@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { computed, defineComponent, nextTick, ref } from 'vue'
-import { VDialog } from 'vuetify/components'
+import { VDialog, VListItem, VMenu } from 'vuetify/components'
 import vuetify from '@/plugins/vuetify'
 
 import GsSideSheet from '../GsSideSheet.vue'
@@ -13,6 +13,7 @@ vi.mock('@tolgee/vue', () => {
 })
 
 const mounted: VueWrapper[] = []
+const mountGlobal = { plugins: [vuetify], stubs: { transition: false } }
 
 // The sheet is a Vuetify dialog, which renders into an overlay container in the body.
 const dialogs = () => Array.from(document.body.querySelectorAll<HTMLElement>('[role="dialog"]'))
@@ -37,7 +38,7 @@ function mountSheet(
     },
     slots,
     attachTo: document.body,
-    global: { plugins: [vuetify], stubs: { transition: false } },
+    global: mountGlobal,
   })
   mounted.push(wrapper)
   return wrapper
@@ -59,6 +60,14 @@ describe('GsSideSheet', () => {
     document.body.innerHTML = ''
     document.documentElement.removeAttribute('style')
     // jsdom has no visual viewport, which Vuetify's overlays read.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
     vi.stubGlobal('visualViewport', {
       width: 1024,
       height: 768,
@@ -208,9 +217,49 @@ describe('GsSideSheet', () => {
     expect(panel()!.style.width).toBe('40vw')
   })
 
-  it('passes extra attributes to the dialog', () => {
-    mountSheet({ 'data-testid': 'sheet' })
-    expect(dialog()!.getAttribute('data-testid')).toBe('sheet')
+  it('puts extra attributes on the visible panel and merges class and content-class into its own', () => {
+    mountSheet({
+      'data-testid': 'sheet',
+      id: 'detail',
+      class: 'mine',
+      'content-class': 'wide',
+    })
+
+    const target = document.body.querySelector<HTMLElement>('[data-testid="sheet"]')!
+    expect(target).toBe(panel())
+    expect(panel()!.id).toBe('detail')
+    expect(panel()!.classList.contains('gs-side-sheet')).toBe(true)
+    expect(panel()!.classList.contains('mine')).toBe(true)
+    expect(panel()!.classList.contains('wide')).toBe(true)
+    // The role and the name stay on the dialog root.
+    expect(dialog()!.hasAttribute('data-testid')).toBe(false)
+    expect(dialog()!.getAttribute('aria-labelledby')).not.toBeNull()
+  })
+
+  describe('Escape', () => {
+    function escapeOn(target: HTMLElement, init: KeyboardEventInit = {}) {
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...init }),
+      )
+    }
+
+    it('does not close during IME composition, nor when a control inside already handled it', async () => {
+      const wrapper = mountSheet({}, { default: '<input class="field" />' })
+      await settle()
+      const field = dialog()!.querySelector<HTMLInputElement>('.field')!
+      field.focus()
+
+      escapeOn(field, { isComposing: true })
+      escapeOn(field, { keyCode: 229 })
+      field.addEventListener('keydown', (event) => event.preventDefault(), { once: true })
+      escapeOn(field)
+      await settle()
+      expect(wrapper.emitted('close')).toBeUndefined()
+
+      escapeOn(field)
+      await settle()
+      expect(wrapper.emitted('close')).toHaveLength(1)
+    })
   })
 
   describe('focus', () => {
@@ -243,6 +292,70 @@ describe('GsSideSheet', () => {
       expect(document.activeElement).not.toBe(opener)
     })
 
+    it('returns to the activator of a menu the sheet was opened from', async () => {
+      const Host = defineComponent({
+        components: { GsSideSheet, VMenu, VListItem },
+        setup: () => ({ menu: ref(false), sheet: ref(false) }),
+        template: `<v-menu v-model="menu">
+            <template #activator="{ props }"><button class="activator" v-bind="props">Menu</button></template>
+            <v-list-item class="item" title="View" @click="sheet = true" />
+          </v-menu>
+          <GsSideSheet v-model="sheet" title="Detail"><p>Body</p></GsSideSheet>`,
+      })
+      const host = mount(Host, { attachTo: document.body, global: mountGlobal })
+      mounted.push(host)
+      host.vm.menu = true
+      await settle()
+      const item = document.body.querySelector<HTMLElement>('.item')!
+      item.focus()
+
+      item.click()
+      await settle()
+      expect(item.isConnected).toBe(false)
+      host.vm.sheet = false
+      await settle()
+
+      expect(document.activeElement).toBe(document.body.querySelector('.activator'))
+    })
+
+    it('leaves focus where a consumer moved it after closing', async () => {
+      const opener = document.createElement('button')
+      const field = document.createElement('input')
+      document.body.append(opener, field)
+      opener.focus()
+
+      const wrapper = mountSheet({ modelValue: false })
+      await wrapper.setProps({ modelValue: true })
+      await settle()
+
+      await wrapper.setProps({ modelValue: false })
+      field.focus()
+      await settle()
+
+      expect(document.activeElement).toBe(field)
+    })
+
+    it('returns to the opener when the parent unmounts the open sheet', async () => {
+      const opener = document.createElement('button')
+      document.body.appendChild(opener)
+      opener.focus()
+      const Host = defineComponent({
+        components: { GsSideSheet },
+        setup: () => ({ show: ref(true), open: ref(true) }),
+        template: `<GsSideSheet v-if="show" v-model="open" title="Detail" @close="show = false"><p>Body</p></GsSideSheet>`,
+      })
+      const host = mount(Host, { attachTo: document.body, global: mountGlobal })
+      mounted.push(host)
+      await settle()
+      closeButton()!.focus()
+
+      closeButton()!.click()
+      await settle()
+
+      expect(host.vm.show).toBe(false)
+      expect(document.activeElement).toBe(opener)
+    })
+
     it('returns to the opener when a confirm dialog opened from the sheet is what closes it', async () => {
       const opener = document.createElement('button')
       document.body.appendChild(opener)
@@ -266,7 +379,7 @@ describe('GsSideSheet', () => {
       })
       const host = mount(Host, {
         attachTo: document.body,
-        global: { plugins: [vuetify], stubs: { transition: false } },
+        global: mountGlobal,
       })
       mounted.push(host)
       host.vm.sheet = true
@@ -300,7 +413,7 @@ describe('GsSideSheet', () => {
     it('closes only the dialog opened from the sheet on Escape', async () => {
       const host = mount(Host, {
         attachTo: document.body,
-        global: { plugins: [vuetify], stubs: { transition: false } },
+        global: mountGlobal,
       })
       mounted.push(host)
       host.vm.sheet = true
@@ -322,7 +435,7 @@ describe('GsSideSheet', () => {
     it('renders the dialog opened from the sheet above it', async () => {
       const host = mount(Host, {
         attachTo: document.body,
-        global: { plugins: [vuetify], stubs: { transition: false } },
+        global: mountGlobal,
       })
       mounted.push(host)
       host.vm.sheet = true
@@ -347,7 +460,7 @@ describe('GsSideSheet', () => {
       })
       const host = mount(FromDialog, {
         attachTo: document.body,
-        global: { plugins: [vuetify], stubs: { transition: false } },
+        global: mountGlobal,
       })
       mounted.push(host)
       await settle()

@@ -62,7 +62,7 @@ import { GsButton } from '@getgreenspark/gs-components'
 | `GsSideSheet`    | Right-hand modal panel with a scrim, focus trap and `v-model` |
 | `GsEmptyState`   | Centred title, text and actions for a list with nothing in it |
 
-`GsSideSheet` is a right-anchored Vuetify `v-dialog`, so Vuetify handles its focus trap, Escape, page scroll lock and stacking. It can be opened from a dialog, and menus and dialogs opened from it render above it.
+`GsSideSheet` is a right-anchored Vuetify `v-dialog`, so Vuetify handles its focus trap, Escape, page scroll lock and stacking. It can be opened from a dialog, and menus and dialogs opened from it render above it. Extra attributes (`data-testid`, `id`, `style`, listeners) go on the visible panel, and `class` and `content-class` are added to the panel's own class; the dialog role and `aria-*` stay on the dialog root.
 
 More components and documentation coming soon.
 
