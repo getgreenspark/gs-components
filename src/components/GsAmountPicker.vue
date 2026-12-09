@@ -26,8 +26,11 @@ const props = withDefaults(
     inputPlaceholder?: string
     /** Text after the field, e.g. "trees". */
     unitLabel?: string
+    /** Step of the arrow keys. A typed amount off the step is the caller's to reject, by a rule. */
     step?: number
+    /** Lowest amount; one below it fails with a message. */
     min?: number
+    /** Highest amount; one above it fails with a message, after the caller's rules. */
     max?: number
     /**
      * Rules of the field, checked while it is open. The first message that fails shows under the
@@ -52,7 +55,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  (e: 'update:model-value', value: number): void
+  (e: 'update:modelValue', value: number): void
   (e: 'select', payload: { source: 'preset' | 'custom'; value: number }): void
 }>()
 
@@ -95,7 +98,7 @@ function pickPreset(preset: GsAmountPreset) {
   edited = false
   chosenOther = false
   const value = toggleOff ? 0 : preset.value
-  emit('update:model-value', value)
+  emit('update:modelValue', value)
   if (value > 0) emit('select', { source: 'preset', value })
 }
 
@@ -109,14 +112,22 @@ const parse = (raw: string) => {
   return Number.isNaN(value) ? 0 : value
 }
 
+// Text a number field cannot parse ("2,5" where the browser wants "2.5"): the field reads it as
+// empty, so it would pass as no amount without a word.
+const unreadable = ref(false)
+
 // The library's rules are Vuetify rules; `Rule` is only looser about what a rule may return.
-// An amount below `min` always fails, so a negative entry shows why it counts as no amount.
+// An amount outside `min` and `max` always fails, so a typed amount says why it counts as none.
+// Not the library's minValue and maxValue rules: that module starts its own Tolgee instance.
 const inputRules = computed(
   () =>
     [
-      // Not the library's minValue rule: that module starts its own Tolgee instance.
       (value: number) => value >= props.min || t.value('rules.min_value', { limit: props.min }),
       ...props.rules,
+      (value: number) =>
+        props.max === undefined ||
+        value <= props.max ||
+        t.value('rules.max_value', { limit: props.max }),
     ] as InstanceType<typeof VInput>['rules'],
 )
 
@@ -124,7 +135,7 @@ const parsedDraft = computed(() => parse(draft.value))
 
 // A custom amount is chosen on Enter or when the field loses focus after an edit, not on each
 // arrow-key step (which fires a native change event), and is reported once per edit.
-// The parent updates `modelValue` as soon as it gets `update:model-value`, as `v-model` does;
+// The parent updates `modelValue` as soon as it gets `update:modelValue`, as `v-model` does;
 // a commit reports the amount it then holds, also when it clamped or rounded the typed one.
 let edited = false
 // The user opened Other or typed in it, so the amount stays custom even if it equals a preset.
@@ -181,7 +192,7 @@ async function toggleOther() {
     chosenOther = false
     other.value = false
     draft.value = ''
-    emit('update:model-value', 0)
+    emit('update:modelValue', 0)
     await nextTick()
     // A parent that keeps its amount keeps it custom.
     if (props.modelValue > 0 && !matchesPreset(props.modelValue)) {
@@ -191,21 +202,23 @@ async function toggleOther() {
     return
   }
   chosenOther = true
+  // Opening the field does not change the amount, so the parent hears nothing until a keystroke.
   other.value = true
-  emit('update:model-value', props.modelValue)
   await nextTick()
   input.value?.focus()
 }
 
 function onInput(event: Event) {
   if (props.disabled) return
-  const raw = (event.target as HTMLInputElement).value
+  const target = event.target as HTMLInputElement
+  const raw = target.value
   draft.value = raw
   edited = true
   chosenOther = true
   changedWhileFocused = false
+  unreadable.value = target.validity.badInput
   // A negative amount is no amount; the field keeps it, and its rules say why.
-  emit('update:model-value', Math.max(parse(raw), 0))
+  emit('update:modelValue', Math.max(parse(raw), 0))
 }
 
 async function commit() {
@@ -222,12 +235,21 @@ async function commit() {
   // A value that fails a rule is not an amount the user chose.
   const errors = await field.value?.validate()
   if (errors?.length) return
+  // The user typed on while the rules ran: that edit is committed on its own.
+  if (edited || props.modelValue !== value) return
   emit('select', { source: 'custom', value })
 }
+
+// The press on a segment has ended. On touch the field loses focus only after this.
+let pressEnded = false
 
 function onOptionPointerDown() {
   pressingOption = document.activeElement === input.value
   optionChosen = false
+  pressEnded = false
+  if (pressingOption) {
+    window.addEventListener('pointerup', () => (pressEnded = true), { once: true })
+  }
 }
 
 function leaveField() {
@@ -244,15 +266,14 @@ function onBlur() {
   if (!pressingOption) return leaveField()
   // The press may still end off the segment (a drag away or a right-click), with no click.
   // The click comes after pointerup in the same task, so check once that task is done.
-  window.addEventListener(
-    'pointerup',
-    () =>
-      setTimeout(() => {
-        pressingOption = false
-        if (!optionChosen) leaveField()
-      }),
-    { once: true },
-  )
+  const afterClick = () =>
+    setTimeout(() => {
+      pressingOption = false
+      if (!optionChosen) leaveField()
+    })
+  // On touch the press has already ended, and its click follows the blur in the same task.
+  if (pressEnded) return void afterClick()
+  window.addEventListener('pointerup', afterClick, { once: true })
 }
 
 // A press that turned into a scroll never blurs the field.
@@ -321,6 +342,7 @@ function onWheel(event: WheelEvent) {
       class="gs-amount-picker__validator"
       :model-value="parsedDraft"
       :rules="inputRules"
+      :error-messages="unreadable ? t('amount_picker_unreadable') : undefined"
       :disabled="disabled"
       hide-details="auto"
     >

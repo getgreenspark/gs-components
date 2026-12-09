@@ -28,7 +28,7 @@ function mountPicker(props: Record<string, unknown> = {}, slots: Record<string, 
       modelValue: 0,
       presets,
       label: 'How many trees?',
-      'onUpdate:model-value': (value: number) => wrapper.setProps({ modelValue: value }),
+      'onUpdate:modelValue': (value: number) => wrapper.setProps({ modelValue: value }),
       ...props,
     },
     slots,
@@ -50,7 +50,7 @@ async function type(wrapper: ReturnType<typeof mountPicker>, value: string) {
   await input.trigger('input')
 }
 const updates = (wrapper: ReturnType<typeof mountPicker>) =>
-  wrapper.emitted('update:model-value') ?? []
+  wrapper.emitted('update:modelValue') ?? []
 const selects = (wrapper: ReturnType<typeof mountPicker>) => wrapper.emitted('select') ?? []
 
 describe('GsAmountPicker', () => {
@@ -160,7 +160,8 @@ describe('GsAmountPicker', () => {
 
       expect(field(wrapper).exists()).toBe(true)
       expect(field(wrapper).element.value).toBe('2')
-      expect(updates(wrapper)).toEqual([[2]])
+      // Opening the field changes no amount, so the parent hears nothing.
+      expect(updates(wrapper)).toEqual([])
       expect(other(wrapper).attributes('aria-pressed')).toBe('true')
       expect(buttons(wrapper)[1].attributes('aria-pressed')).toBe('false')
     })
@@ -171,7 +172,7 @@ describe('GsAmountPicker', () => {
       await other(wrapper).trigger('click')
 
       expect(field(wrapper).element.value).toBe('')
-      expect(updates(wrapper)).toEqual([[0]])
+      expect(updates(wrapper)).toEqual([])
     })
 
     it('clears the custom amount and closes the field when clicked while on', async () => {
@@ -297,7 +298,7 @@ describe('GsAmountPicker', () => {
     it('keeps rejected text when the parent passes equal presets in a new array', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
       await wrapper.setProps({
-        'onUpdate:model-value': (value: number) =>
+        'onUpdate:modelValue': (value: number) =>
           wrapper.setProps({ modelValue: Number.isInteger(value) ? value : 0 }),
       })
       field(wrapper).element.focus()
@@ -312,7 +313,7 @@ describe('GsAmountPicker', () => {
 
     it('keeps a custom amount the parent will not clear', async () => {
       const wrapper = mountPicker({ modelValue: 7 })
-      await wrapper.setProps({ 'onUpdate:model-value': () => {} })
+      await wrapper.setProps({ 'onUpdate:modelValue': () => {} })
 
       await other(wrapper).trigger('click')
       await flushPromises()
@@ -370,7 +371,7 @@ describe('GsAmountPicker', () => {
     it('keeps a typed value the parent rejected while the field has focus', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
       await wrapper.setProps({
-        'onUpdate:model-value': (value: number) =>
+        'onUpdate:modelValue': (value: number) =>
           wrapper.setProps({ modelValue: Number.isInteger(value) ? value : 0 }),
       })
 
@@ -411,7 +412,7 @@ describe('GsAmountPicker', () => {
       const wrapper = mountPicker({
         modelValue: 3,
         rules: [(value: number) => value <= 1000 || 'Too many'],
-        'onUpdate:model-value': (value: number) =>
+        'onUpdate:modelValue': (value: number) =>
           wrapper.setProps({ modelValue: Math.min(value, 1000) }),
       })
 
@@ -432,6 +433,8 @@ describe('GsAmountPicker', () => {
 
     it('shows why a negative amount counts as none, with no rules given', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
+      // The field checks its rules on mount; a user types long after that check is done.
+      await flushPromises()
 
       await type(wrapper, '-5')
       await field(wrapper).trigger('blur')
@@ -440,6 +443,79 @@ describe('GsAmountPicker', () => {
       expect(updates(wrapper).at(-1)).toEqual([0])
       expect(field(wrapper).element.value).toBe('-5')
       expect(wrapper.find('.v-messages').text()).not.toBe('')
+    })
+
+    it('rejects a typed amount above max with a message, when no rule does', async () => {
+      const wrapper = mountPicker({ modelValue: 3, max: 100 })
+
+      await type(wrapper, '5000')
+      await field(wrapper).trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([])
+      expect(wrapper.find('.v-messages').text()).not.toBe('')
+    })
+
+    it("shows the caller's rule before the max message", async () => {
+      const wrapper = mountPicker({ modelValue: 3, max: 100, rules: [() => 'Too many'] })
+
+      await type(wrapper, '5000')
+      await field(wrapper).trigger('blur')
+      await flushPromises()
+
+      expect(wrapper.find('.v-messages').text()).toBe('Too many')
+    })
+
+    it('shows a message for text the number field cannot read, such as a decimal comma', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+      const input = field(wrapper)
+      input.element.focus()
+      // A number field reads "2,5" as empty and flags it as bad input.
+      Object.defineProperty(input.element, 'validity', { value: { badInput: true } })
+      input.element.value = ''
+      await input.trigger('input')
+      await flushPromises()
+
+      expect(updates(wrapper).at(-1)).toEqual([0])
+      expect(wrapper.find('.v-messages').text()).not.toBe('')
+
+      await input.trigger('blur')
+      await flushPromises()
+      expect(selects(wrapper)).toEqual([])
+    })
+
+    it('does not report an amount the user typed past while the rules ran', async () => {
+      let pass: () => void = () => {}
+      const slowRule = () => new Promise<boolean>((resolve) => (pass = () => resolve(true)))
+      const wrapper = mountPicker({ modelValue: 3, rules: [slowRule] })
+
+      await type(wrapper, '15')
+      await field(wrapper).trigger('keydown', { key: 'Enter' })
+      await type(wrapper, '150')
+      pass()
+      await flushPromises()
+      expect(selects(wrapper)).toEqual([])
+
+      await field(wrapper).trigger('blur')
+      pass()
+      await flushPromises()
+      expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 150 }]])
+    })
+
+    it('commits a typed amount when a touch on the segment row ends before the blur', async () => {
+      vi.useFakeTimers()
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '15')
+      // On touch: pointerdown and pointerup come first, then the compatibility mousedown blurs.
+      await wrapper.find('.gs-amount-picker__options').trigger('pointerdown')
+      window.dispatchEvent(new Event('pointerup'))
+      await field(wrapper).trigger('blur')
+      vi.runAllTimers()
+      vi.useRealTimers()
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 15 }]])
     })
 
     it('keeps a typed amount custom when the presets change to include it', async () => {
@@ -502,7 +578,7 @@ describe('GsAmountPicker', () => {
     it('reports the amount the parent clamped a typed one to, and shows it on blur', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
       await wrapper.setProps({
-        'onUpdate:model-value': (value: number) =>
+        'onUpdate:modelValue': (value: number) =>
           wrapper.setProps({ modelValue: Math.min(value, 1000) }),
       })
 
