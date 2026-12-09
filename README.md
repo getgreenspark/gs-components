@@ -62,7 +62,7 @@ import { GsButton } from '@getgreenspark/gs-components'
 | `GsSideSheet`    | Right-hand modal panel with a scrim, focus trap and `v-model` |
 | `GsEmptyState`   | Centred title, text and actions for a list with nothing in it |
 
-`GsSideSheet` is a right-anchored Vuetify `v-dialog`, so Vuetify handles its focus trap, Escape, page scroll lock and stacking. It can be opened from a dialog, and menus and dialogs opened from it render above it. `role` and `aria-*` attributes go to the dialog root, the element with the dialog role, and override the sheet's own name. All other extra attributes (`data-testid`, `id`, `style`, listeners) go on the visible panel, and `class` and `content-class` are added to the panel's own class.
+`GsSideSheet` is a right-anchored Vuetify `v-dialog`, so Vuetify handles its focus trap, Escape, page scroll lock and stacking. It can be opened from a dialog, and menus and dialogs opened from it render above it. The sheet emits `update:modelValue`, `close`, `after-enter` and `after-leave` (once the slide-in or slide-out has ended). The footer wrapper (and `GsEmptyState`'s illustration and actions wrappers) is left out when its slot renders nothing, such as a `v-if="false"` child; a slot whose content is a component always counts as present, so put the `v-if` on the `<template #footer>` to hide it. `role` and `aria-*` attributes go to the dialog root, the element with the dialog role, and override the sheet's own name. All other extra attributes (`data-testid`, `id`, `style`, listeners) go on the visible panel, and `class` and `content-class` are added to the panel's own class.
 
 More components and documentation coming soon.
 

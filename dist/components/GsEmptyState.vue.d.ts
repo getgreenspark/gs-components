@@ -5,9 +5,15 @@ type __VLS_Props = {
     titleTag?: GsEmptyStateTitleTag;
 };
 type __VLS_Slots = {
-    /** Sits above the title, e.g. an icon or an image. */
+    /**
+     * Sits above the title, e.g. an icon or an image. The wrapper is left out when the slot renders
+     * nothing, but a component always counts as content: put `v-if` on `<template #illustration>`.
+     */
     illustration?(): unknown;
-    /** A row of buttons or links under the text; it wraps on narrow screens. */
+    /**
+     * A row of buttons or links under the text; it wraps on narrow screens. The wrapper is left out when
+     * the slot renders nothing, but a component always counts as content: put `v-if` on `<template #actions>`.
+     */
     actions?(): unknown;
 };
 declare const __VLS_base: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {

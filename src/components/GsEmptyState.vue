@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { GsEmptyStateTitleTag } from '@/helpers/interfaces'
-import { slotHasContent } from '@/helpers/slotHasContent'
+import { SlotNodes, slotHasContent } from '@/helpers/slotHasContent'
 
 defineOptions({ name: 'GsEmptyState' })
 
@@ -14,23 +14,33 @@ withDefaults(
 )
 
 defineSlots<{
-  /** Sits above the title, e.g. an icon or an image. */
+  /**
+   * Sits above the title, e.g. an icon or an image. The wrapper is left out when the slot renders
+   * nothing, but a component always counts as content: put `v-if` on `<template #illustration>`.
+   */
   illustration?(): unknown
-  /** A row of buttons or links under the text; it wraps on narrow screens. */
+  /**
+   * A row of buttons or links under the text; it wraps on narrow screens. The wrapper is left out when
+   * the slot renders nothing, but a component always counts as content: put `v-if` on `<template #actions>`.
+   */
   actions?(): unknown
 }>()
 </script>
 
 <template>
   <div class="gs-empty-state">
-    <div v-if="slotHasContent($slots.illustration?.())" class="gs-empty-state__illustration">
-      <slot name="illustration" />
-    </div>
+    <template v-for="(illustration, index) in [$slots.illustration?.()]" :key="index">
+      <div v-if="slotHasContent(illustration)" class="gs-empty-state__illustration">
+        <SlotNodes :nodes="illustration" />
+      </div>
+    </template>
     <component :is="titleTag" class="gs-empty-state__title">{{ title }}</component>
     <p v-if="text" class="gs-empty-state__text">{{ text }}</p>
-    <div v-if="slotHasContent($slots.actions?.())" class="gs-empty-state__actions">
-      <slot name="actions" />
-    </div>
+    <template v-for="(actions, index) in [$slots.actions?.()]" :key="index">
+      <div v-if="slotHasContent(actions)" class="gs-empty-state__actions">
+        <SlotNodes :nodes="actions" />
+      </div>
+    </template>
   </div>
 </template>
 

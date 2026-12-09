@@ -18,7 +18,7 @@ if (typeof document !== 'undefined') {
 import { mergeProps, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue'
 import { VDialog, VIcon } from 'vuetify/components'
 import { useTranslate } from '@tolgee/vue'
-import { slotHasContent } from '@/helpers/slotHasContent'
+import { SlotNodes, slotHasContent } from '@/helpers/slotHasContent'
 
 // Extra attributes: `role` and `aria-*` go to the dialog root, which is the element with the dialog role.
 // Everything else lands on the visible panel: `class` and `content-class` are merged with the sheet's
@@ -43,6 +43,10 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
   (e: 'close'): void
+  /** The slide-in has ended. */
+  (e: 'afterEnter'): void
+  /** The slide-out has ended, and the panel is gone. */
+  (e: 'afterLeave'): void
 }>()
 
 defineSlots<{
@@ -50,7 +54,10 @@ defineSlots<{
   header?(props: { close: () => void }): unknown
   /** The scrolling body. */
   default?(): unknown
-  /** Sticks to the bottom of the sheet, e.g. a row of buttons. */
+  /**
+   * Sticks to the bottom of the sheet, e.g. a row of buttons. The footer is left out when the slot
+   * renders nothing, but a component always counts as content: put `v-if` on `<template #footer>`.
+   */
   footer?(): unknown
 }>()
 
@@ -109,6 +116,17 @@ function findOpener() {
   return activator ?? source
 }
 
+// A control inside a dialog that closed as the sheet opened may stay in the page, hidden (an `eager`
+// dialog), where `focus()` does nothing. Vuetify links a dialog to its activator only in its own state.
+function isVisible(el: HTMLElement) {
+  if (typeof el.checkVisibility === 'function' && !el.checkVisibility()) return false
+  // No layout in jsdom, where the check above says yes: look for a hidden ancestor.
+  for (let node: Element | null = el; node; node = node.parentElement) {
+    if (getComputedStyle(node).display === 'none') return false
+  }
+  return true
+}
+
 // Vuetify gives focus back only to the activator slot, which a sheet opened with `v-model` has not got.
 // Focus a consumer moved elsewhere on the page stays there: it is restored only from nowhere (body), from
 // inside the sheet, or from a dialog or menu that has closed (e.g. the confirm dialog that closed it).
@@ -120,7 +138,7 @@ function restoreFocus() {
     active === document.body ||
     !!dialog.value?.contentEl?.contains(active) ||
     inClosedOverlay
-  if (opener?.isConnected && opener !== document.body && mine) opener.focus()
+  if (opener?.isConnected && opener !== document.body && isVisible(opener) && mine) opener.focus()
   opener = null
 }
 
@@ -155,6 +173,8 @@ onBeforeUnmount(() => nextTick(restoreFocus))
     :aria-label="ariaLabel ?? ($slots.header ? title : undefined)"
     v-bind="rootAttrs()"
     @update:model-value="onUpdate"
+    @after-enter="emit('afterEnter')"
+    @after-leave="emit('afterLeave')"
   >
     <div class="gs-side-sheet__header">
       <div class="gs-side-sheet__heading">
@@ -174,9 +194,11 @@ onBeforeUnmount(() => nextTick(restoreFocus))
     <div class="gs-side-sheet__body">
       <slot />
     </div>
-    <div v-if="slotHasContent($slots.footer?.())" class="gs-side-sheet__footer">
-      <slot name="footer" />
-    </div>
+    <template v-for="(footer, index) in [$slots.footer?.()]" :key="index">
+      <div v-if="slotHasContent(footer)" class="gs-side-sheet__footer">
+        <SlotNodes :nodes="footer" />
+      </div>
+    </template>
   </v-dialog>
 </template>
 

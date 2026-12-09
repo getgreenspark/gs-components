@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { computed, defineComponent, nextTick, ref } from 'vue'
+import { computed, defineComponent, h, nextTick, ref } from 'vue'
 import { VDialog, VListItem, VMenu } from 'vuetify/components'
 import vuetify from '@/plugins/vuetify'
 
@@ -264,6 +264,37 @@ describe('GsSideSheet', () => {
     expect(document.body.querySelectorAll('.gs-side-sheet__footer')).toHaveLength(1)
   })
 
+  it('emits after-enter and after-leave when the slide has ended, rather than passing them to the panel', async () => {
+    const onAfterEnter = vi.fn()
+    const onAfterLeave = vi.fn()
+    const wrapper = mountSheet({ modelValue: false, onAfterEnter, onAfterLeave })
+
+    await wrapper.setProps({ modelValue: true })
+    await vi.waitFor(() => expect(onAfterEnter).toHaveBeenCalledTimes(1))
+    expect(onAfterLeave).not.toHaveBeenCalled()
+
+    await wrapper.setProps({ modelValue: false })
+    await vi.waitFor(() => expect(onAfterLeave).toHaveBeenCalledTimes(1))
+    expect(onAfterEnter).toHaveBeenCalledTimes(1)
+  })
+
+  it('calls the footer slot once per render, and counts a component as footer content', async () => {
+    const counts = { body: 0, footer: 0 }
+    const Empty = defineComponent({ render: () => null })
+    mountSheet(
+      {},
+      {
+        default: (() => (counts.body++, h('p', 'Body'))) as unknown as string,
+        footer: (() => (counts.footer++, h(Empty))) as unknown as string,
+      },
+    )
+    await settle()
+
+    expect(counts.footer).toBe(counts.body)
+    // A component always counts: the caller puts `v-if` on the slot template to hide the wrapper.
+    expect(document.body.querySelector('.gs-side-sheet__footer')).not.toBeNull()
+  })
+
   describe('Escape', () => {
     function escapeOn(target: HTMLElement, init: KeyboardEventInit = {}) {
       target.dispatchEvent(
@@ -380,6 +411,25 @@ describe('GsSideSheet', () => {
       await settle()
 
       expect(document.activeElement).toBe(opener)
+    })
+
+    it('does not try to focus an opener that is still in the page but hidden', async () => {
+      const holder = document.createElement('div')
+      const opener = document.createElement('button')
+      holder.appendChild(opener)
+      document.body.appendChild(holder)
+      opener.focus()
+
+      const wrapper = mountSheet({ modelValue: false })
+      await wrapper.setProps({ modelValue: true })
+      // Focus moves into the sheet once it has entered.
+      await vi.waitFor(() => expect(panel()!.contains(document.activeElement)).toBe(true))
+      // Like a dialog that closed as the sheet opened and is kept mounted.
+      holder.style.display = 'none'
+      await wrapper.setProps({ modelValue: false })
+      await settle()
+
+      expect(document.activeElement).not.toBe(opener)
     })
 
     it('leaves focus where a consumer moved it after closing', async () => {
