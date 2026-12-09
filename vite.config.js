@@ -32,11 +32,17 @@ export default defineConfig({
         },
         rollupOptions: {
             treeshake: true,
-            external: ['vue', 'vuetify', '@mdi/font'],
+            // Every vuetify subpath too, or `vuetify/components` is bundled with its own overlay stack, and menus
+            // and dialogs of the app then no longer stack with a GsSideSheet.
+            external: [/^vuetify(\/.*)?$/, 'vue', '@mdi/font'],
             output: {
-                globals: {
-                    vue: 'Vue',
-                    vuetify: 'Vuetify',
+                // The UMD build reads Vuetify from its `Vuetify` global, where every component subpath is `components`.
+                globals: (id) => {
+                    if (id.startsWith('vuetify/components'))
+                        return 'Vuetify.components';
+                    if (id === 'vuetify/directives')
+                        return 'Vuetify.directives';
+                    return id === 'vue' ? 'Vue' : 'Vuetify';
                 },
             },
         },
