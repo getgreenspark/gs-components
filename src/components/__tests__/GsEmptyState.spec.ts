@@ -50,6 +50,16 @@ describe('GsEmptyState', () => {
     expect(html.indexOf('<p')).toBeLessThan(html.indexOf('gs-empty-state__actions'))
   })
 
+  it('leaves out the illustration and actions wrappers when their slots render nothing visible', () => {
+    const wrapper = mountState(
+      {},
+      { illustration: '<img v-if="false" />', actions: '<button v-if="false">Add</button>  ' },
+    )
+
+    expect(wrapper.find('.gs-empty-state__illustration').exists()).toBe(false)
+    expect(wrapper.find('.gs-empty-state__actions').exists()).toBe(false)
+  })
+
   it('leaves out the illustration and actions wrappers without slots', () => {
     const wrapper = mountState()
 

@@ -236,6 +236,34 @@ describe('GsSideSheet', () => {
     expect(dialog()!.getAttribute('aria-labelledby')).not.toBeNull()
   })
 
+  it('puts role and aria attributes on the dialog root, where a consumer name replaces the default', () => {
+    mountSheet(
+      {
+        title: undefined,
+        'aria-labelledby': 'store-name',
+        'aria-describedby': 'help',
+        role: 'alertdialog',
+        'data-testid': 'sheet',
+      },
+      { header: '<span id="store-name">Store</span>' },
+    )
+
+    const root = document.body.querySelector<HTMLElement>('.v-overlay.v-dialog')!
+    expect(root.getAttribute('aria-labelledby')).toBe('store-name')
+    expect(root.getAttribute('aria-describedby')).toBe('help')
+    expect(root.getAttribute('role')).toBe('alertdialog')
+    expect(panel()!.hasAttribute('aria-labelledby')).toBe(false)
+    expect(panel()!.getAttribute('data-testid')).toBe('sheet')
+  })
+
+  it('leaves out the footer when its slot renders nothing visible', () => {
+    mountSheet({}, { default: '<p>Body</p>', footer: '<button v-if="false">Save</button>  ' })
+    expect(dialog()!.querySelector('.gs-side-sheet__footer')).toBeNull()
+
+    mountSheet({}, { default: '<p>Body</p>', footer: '<button>Save</button>' })
+    expect(document.body.querySelectorAll('.gs-side-sheet__footer')).toHaveLength(1)
+  })
+
   describe('Escape', () => {
     function escapeOn(target: HTMLElement, init: KeyboardEventInit = {}) {
       target.dispatchEvent(
@@ -316,6 +344,42 @@ describe('GsSideSheet', () => {
       await settle()
 
       expect(document.activeElement).toBe(document.body.querySelector('.activator'))
+    })
+
+    it('keeps the focused control as the opener inside an overlay that is not a Vuetify menu', async () => {
+      const outer = document.createElement('button')
+      outer.setAttribute('aria-controls', 'popup')
+      const popup = document.createElement('div')
+      popup.id = 'popup'
+      popup.className = 'v-overlay'
+      const inner = document.createElement('button')
+      popup.appendChild(inner)
+      document.body.append(outer, popup)
+      inner.focus()
+
+      const wrapper = mountSheet({ modelValue: false })
+      await wrapper.setProps({ modelValue: true })
+      await settle()
+      await wrapper.setProps({ modelValue: false })
+      await settle()
+
+      expect(document.activeElement).toBe(inner)
+    })
+
+    it('returns to the control that was pressed when a mouse click did not focus it', async () => {
+      const opener = document.createElement('button')
+      document.body.appendChild(opener)
+      // Safari and Firefox on macOS: the press does not move focus.
+      opener.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+      expect(document.activeElement).toBe(document.body)
+
+      const wrapper = mountSheet({ modelValue: false })
+      await wrapper.setProps({ modelValue: true })
+      await settle()
+      await wrapper.setProps({ modelValue: false })
+      await settle()
+
+      expect(document.activeElement).toBe(opener)
     })
 
     it('leaves focus where a consumer moved it after closing', async () => {

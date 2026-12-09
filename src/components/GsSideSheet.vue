@@ -1,10 +1,28 @@
+<script lang="ts">
+// Safari and Firefox on macOS do not focus a button on a mouse click, so the opener of a sheet may not
+// have focus. The control last pressed is kept for it.
+let pressed: HTMLElement | null = null
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      const target = event.target instanceof Element ? event.target : null
+      pressed = target?.closest<HTMLElement>('button, a[href], [tabindex], [role="button"]') ?? null
+    },
+    true,
+  )
+}
+</script>
+
 <script setup lang="ts">
 import { mergeProps, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue'
 import { VDialog, VIcon } from 'vuetify/components'
 import { useTranslate } from '@tolgee/vue'
+import { slotHasContent } from '@/helpers/slotHasContent'
 
-// Extra attributes land on the visible panel, not on the dialog root: `class` and `content-class` are
-// merged with the sheet's own class, and `data-testid`, `id`, `style` and listeners go on the panel.
+// Extra attributes: `role` and `aria-*` go to the dialog root, which is the element with the dialog role.
+// Everything else lands on the visible panel: `class` and `content-class` are merged with the sheet's
+// own class, and `data-testid`, `id`, `style` and listeners go on the panel.
 defineOptions({ name: 'GsSideSheet', inheritAttrs: false })
 
 const props = withDefaults(
@@ -42,10 +60,12 @@ const attrs = useAttrs()
 const dialog = ref<{ contentEl?: HTMLElement } | null>(null)
 
 const panelClass = () => ['gs-side-sheet', attrs.class, attrs.contentClass, attrs['content-class']]
+const isRootAttr = (key: string) => key === 'role' || key.startsWith('aria-')
+const rootAttrs = () => Object.fromEntries(Object.entries(attrs).filter(([key]) => isRootAttr(key)))
 const panelProps = () => {
   const own = ['class', 'contentClass', 'content-class']
-  const rest = Object.fromEntries(Object.entries(attrs).filter(([key]) => !own.includes(key)))
-  return mergeProps(rest, { onKeydown: onPanelKeydown })
+  const rest = Object.entries(attrs).filter(([key]) => !own.includes(key) && !isRootAttr(key))
+  return mergeProps(Object.fromEntries(rest), { onKeydown: onPanelKeydown })
 }
 
 // The sheet is a right-anchored `v-dialog`: Vuetify traps focus, closes it on Escape or a click on the
@@ -72,17 +92,21 @@ function onPanelKeydown(event: KeyboardEvent) {
 }
 
 // A menu item goes away with its menu, so the opener is then the menu's activator, which points at the
-// menu with `aria-controls` (Vuetify gives the menu overlay that id).
+// menu with `aria-controls` (Vuetify gives the menu overlay that id). Only a Vuetify menu does this.
+// With no focus, as after a mouse click in Safari, the opener is the control that was pressed.
 function findOpener() {
-  const active = document.activeElement
-  if (!(active instanceof HTMLElement)) return null
-  const menuId = active.closest('.v-overlay')?.id
+  const focused = document.activeElement
+  const source = !focused || focused === document.body ? pressed : focused
+  pressed = null
+  if (!(source instanceof HTMLElement) || !source.isConnected) return null
+  const overlay = source.closest('.v-overlay')
+  const menuId = overlay?.classList.contains('v-menu') ? overlay.id : ''
   const activator = menuId
     ? Array.from(document.querySelectorAll<HTMLElement>('[aria-controls]')).find(
         (el) => el.getAttribute('aria-controls') === menuId,
       )
     : undefined
-  return activator ?? active
+  return activator ?? source
 }
 
 // Vuetify gives focus back only to the activator slot, which a sheet opened with `v-model` has not got.
@@ -129,6 +153,7 @@ onBeforeUnmount(() => nextTick(restoreFocus))
     :width="width"
     :aria-labelledby="title && !ariaLabel && !$slots.header ? titleId : undefined"
     :aria-label="ariaLabel ?? ($slots.header ? title : undefined)"
+    v-bind="rootAttrs()"
     @update:model-value="onUpdate"
   >
     <div class="gs-side-sheet__header">
@@ -149,7 +174,7 @@ onBeforeUnmount(() => nextTick(restoreFocus))
     <div class="gs-side-sheet__body">
       <slot />
     </div>
-    <div v-if="$slots.footer" class="gs-side-sheet__footer">
+    <div v-if="slotHasContent($slots.footer?.())" class="gs-side-sheet__footer">
       <slot name="footer" />
     </div>
   </v-dialog>

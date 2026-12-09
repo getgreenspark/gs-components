@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { GsEmptyStateTitleTag } from '@/helpers/interfaces'
+import { slotHasContent } from '@/helpers/slotHasContent'
 
 defineOptions({ name: 'GsEmptyState' })
 
@@ -22,12 +23,12 @@ defineSlots<{
 
 <template>
   <div class="gs-empty-state">
-    <div v-if="$slots.illustration" class="gs-empty-state__illustration">
+    <div v-if="slotHasContent($slots.illustration?.())" class="gs-empty-state__illustration">
       <slot name="illustration" />
     </div>
     <component :is="titleTag" class="gs-empty-state__title">{{ title }}</component>
     <p v-if="text" class="gs-empty-state__text">{{ text }}</p>
-    <div v-if="$slots.actions" class="gs-empty-state__actions">
+    <div v-if="slotHasContent($slots.actions?.())" class="gs-empty-state__actions">
       <slot name="actions" />
     </div>
   </div>
