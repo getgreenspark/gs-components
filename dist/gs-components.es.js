@@ -7120,7 +7120,7 @@ const xi = /* @__PURE__ */ ne(Yl, [["render", Kl], ["__scopeId", "data-v-7750213
         "max-width": "250px",
         "open-delay": "100",
         width: "auto",
-        "z-index": "2"
+        "z-index": "2500"
       }, {
         activator: U(({ props: s }) => [
           r.$slots.activator ? Y(r.$slots, "activator", { props: s }, void 0, !0, 0) : (y(), k("div", be({
@@ -7141,7 +7141,7 @@ const xi = /* @__PURE__ */ ne(Yl, [["render", Kl], ["__scopeId", "data-v-7750213
       }, 8, ["class", "location"])
     ]));
   }
-}), Ti = /* @__PURE__ */ ne(cu, [["__scopeId", "data-v-f2322950"]]), du = ["aria-label", "disabled"], fu = ["aria-label"], hu = {
+}), Ti = /* @__PURE__ */ ne(cu, [["__scopeId", "data-v-b04d7f8b"]]), du = ["aria-label", "disabled"], fu = ["aria-label"], hu = {
   key: 0,
   class: "gs-overflow-menu__divider",
   role: "separator"

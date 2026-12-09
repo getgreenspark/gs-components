@@ -16,6 +16,7 @@ const tooltipLocation = computed(() => props.placement || 'top')
 
 <template>
   <div class="gs-tooltip">
+    <!-- Vuetify keeps tooltips out of its overlay stack, so the z-index must clear dialogs and side sheets (2400). -->
     <v-tooltip
       :class="[variantClass]"
       :interactive="true"
@@ -26,7 +27,7 @@ const tooltipLocation = computed(() => props.placement || 'top')
       max-width="250px"
       open-delay="100"
       width="auto"
-      z-index="2"
+      z-index="2500"
     >
       <template #activator="{ props }">
         <template v-if="$slots.activator">
