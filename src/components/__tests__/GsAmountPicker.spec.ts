@@ -42,8 +42,10 @@ const buttons = (wrapper: ReturnType<typeof mountPicker>) => wrapper.findAll('bu
 const other = (wrapper: ReturnType<typeof mountPicker>) => buttons(wrapper)[presets.length]
 const field = (wrapper: ReturnType<typeof mountPicker>) => wrapper.find<HTMLInputElement>('input')
 // Typed by hand so no native change event fires; a test of that event triggers it itself.
+// A user types in a focused field, and the picker tells typing from a parent's change by it.
 async function type(wrapper: ReturnType<typeof mountPicker>, value: string) {
   const input = field(wrapper)
+  input.element.focus()
   input.element.value = value
   await input.trigger('input')
 }
@@ -384,30 +386,72 @@ describe('GsAmountPicker', () => {
       await other(wrapper).trigger('click')
       await nextTick()
 
+      field(wrapper).element.focus()
       await wrapper.setProps({ modelValue: 0 })
       await field(wrapper).trigger('blur')
 
-      expect(field(wrapper).element.value).toBe('')
+      // An amount of 0 closes Other, so the empty state shows instead of a stale number.
+      expect(field(wrapper).exists()).toBe(false)
+      expect(other(wrapper).attributes('aria-pressed')).toBe('false')
     })
 
-    it('reports a typed amount once a parent that writes later holds it', async () => {
-      let write: () => void = () => {}
+    it('follows a preset or 0 the parent sets while the field is not focused', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
-      await wrapper.setProps({
-        'onUpdate:model-value': (value: number) => {
-          write = () => wrapper.setProps({ modelValue: value })
-        },
+
+      await wrapper.setProps({ modelValue: presets[1].value })
+      expect(buttons(wrapper)[1].attributes('aria-pressed')).toBe('true')
+      expect(other(wrapper).attributes('aria-pressed')).toBe('false')
+
+      await wrapper.setProps({ modelValue: 0 })
+      expect(field(wrapper).exists()).toBe(false)
+      expect(wrapper.text()).toContain('Pick an amount')
+    })
+
+    it('reports the amount a parent clamped, checked by the rules against that amount', async () => {
+      const wrapper = mountPicker({
+        modelValue: 3,
+        rules: [(value: number) => value <= 1000 || 'Too many'],
+        'onUpdate:model-value': (value: number) =>
+          wrapper.setProps({ modelValue: Math.min(value, 1000) }),
       })
 
-      field(wrapper).element.focus()
-      await type(wrapper, '12')
+      await type(wrapper, '1200')
+      await type(wrapper, '12000')
       await field(wrapper).trigger('keydown', { key: 'Enter' })
       await flushPromises()
-      expect(selects(wrapper)).toEqual([])
 
-      await write()
+      expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 1000 }]])
+      expect(field(wrapper).element.value).toBe('1000')
+
+      await buttons(wrapper)[1].trigger('click')
+      expect(selects(wrapper)).toEqual([
+        [{ source: 'custom', value: 1000 }],
+        [{ source: 'preset', value: presets[1].value }],
+      ])
+    })
+
+    it('shows why a negative amount counts as none, with no rules given', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '-5')
+      await field(wrapper).trigger('blur')
       await flushPromises()
-      expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 12 }]])
+
+      expect(updates(wrapper).at(-1)).toEqual([0])
+      expect(field(wrapper).element.value).toBe('-5')
+      expect(wrapper.find('.v-messages').text()).not.toBe('')
+    })
+
+    it('keeps a typed amount custom when the presets change to include it', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '8')
+      await field(wrapper).trigger('blur')
+      await wrapper.setProps({ presets: [...presets, { value: 8, label: '8' }] })
+
+      // Other is the last segment, after the preset that was added.
+      expect(buttons(wrapper)[presets.length].attributes('aria-pressed')).toBe('false')
+      expect(buttons(wrapper)[presets.length + 1].attributes('aria-pressed')).toBe('true')
     })
 
     it('reports a typed amount when the press on a segment ends off it', async () => {
