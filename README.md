@@ -79,7 +79,6 @@ Known limits of `GsSideSheet`:
 - When one sheet closes and another opens in the same tick, focus returns to the first sheet's opener, not into the new sheet.
 - The close button's default label is the `close` translation key, which the app's translations must define, or pass `close-label`.
 - It reads `document` during setup, so it does not render on the server.
-- In the UMD build loaded from a `<script>` tag, `vuetify/iconsets/mdi` maps to the `Vuetify` global, which has no icon set, so alias and `mdi-*` icons do not render. The ES build is not affected.
 
 `GsTag` status pills: pass `pill` and `bold` with `background-color` `status-green` (active, running), `soft-red` (an error the user must act on, such as Re-authenticate) or `status-grey` (paused, disabled, ended), so a status looks the same everywhere. `size="small"` draws a 12px tag for a note inside a tile, such as "1 connected".
 
