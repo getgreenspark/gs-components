@@ -23,6 +23,8 @@ import GsActionButton from './components/GsActionButton.vue'
 import type { ActionButtonItem } from './components/GsActionButton.vue'
 import GsActionCard from './components/GsActionCard.vue'
 import GsTooltip from './components/GsTooltip.vue'
+import GsOverflowMenu, { type OverflowMenuItem } from './components/GsOverflowMenu.vue'
+import GsListItem from './components/GsListItem.vue'
 import GsPresetInput from './components/GsPresetInput.vue'
 import GsSimpleTable from './components/GsSimpleTable.vue'
 import type { SimpleTableColumn, SimpleTableItem } from './helpers/interfaces'
@@ -61,6 +63,8 @@ declare module 'vue' {
     GsActionButton: (typeof import('./components/GsActionButton.vue'))['default']
     GsActionCard: (typeof import('./components/GsActionCard.vue'))['default']
     GsTooltip: (typeof import('./components/GsTooltip.vue'))['default']
+    GsOverflowMenu: (typeof import('./components/GsOverflowMenu.vue'))['default']
+    GsListItem: (typeof import('./components/GsListItem.vue'))['default']
     GsPresetInput: (typeof import('./components/GsPresetInput.vue'))['default']
     GsSimpleTable: (typeof import('./components/GsSimpleTable.vue'))['default']
     GsLayoutCard: (typeof import('./components/GsLayoutCard.vue'))['default']
@@ -94,6 +98,9 @@ export {
   type ActionButtonItem,
   GsActionCard,
   GsTooltip,
+  GsOverflowMenu,
+  type OverflowMenuItem,
+  GsListItem,
   GsPresetInput,
   GsSimpleTable,
   type SimpleTableColumn,
@@ -127,6 +134,8 @@ const components = {
   GsActionButton,
   GsActionCard,
   GsTooltip,
+  GsOverflowMenu,
+  GsListItem,
   GsPresetInput,
   GsSimpleTable,
   GsLayoutCard,

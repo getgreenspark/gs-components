@@ -36,8 +36,34 @@ const props = withDefaults(
     ariaLabel?: string
     /** Accessible name of the close button. */
     closeLabel?: string
+    /**
+     * Keeps the body mounted (hidden) once the sheet has opened, so work a control in it started, such as a
+     * pop-up whose callbacks the control handles, outlives the sheet closing.
+     */
+    keepContent?: boolean
   }>(),
-  { width: 760, title: undefined, ariaLabel: undefined, closeLabel: undefined },
+  {
+    width: 760,
+    title: undefined,
+    ariaLabel: undefined,
+    closeLabel: undefined,
+    keepContent: false,
+  },
+)
+
+// Set on the first open: Vuetify's `eager` would mount the content before the sheet is ever opened.
+const hasOpened = ref(props.modelValue)
+// A kept sheet stays in the page once closed: hide its root too, so the closed sheet is not a
+// dialog in the accessibility tree and does not cover the page.
+const isKeptClosed = ref(false)
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (open) {
+      hasOpened.value = true
+      isKeptClosed.value = false
+    }
+  },
 )
 
 const emit = defineEmits<{
@@ -158,24 +184,30 @@ watch(
 
 // Not at once: while the dialog is still open, its focus retention would pull focus back in.
 onBeforeUnmount(() => nextTick(restoreFocus))
+
+const onAfterLeave = () => {
+  isKeptClosed.value = props.keepContent && !props.modelValue
+  emit('afterLeave')
+}
 </script>
 
 <template>
   <v-dialog
     ref="dialog"
-    class="gs-side-sheet-root"
+    :class="['gs-side-sheet-root', { 'gs-side-sheet-root--kept-closed': isKeptClosed }]"
     :content-class="panelClass()"
     :content-props="panelProps()"
     scrim="#1a252e"
     transition="gs-side-sheet"
     :model-value="modelValue"
     :width="width"
+    :eager="keepContent && hasOpened"
     :aria-labelledby="title && !ariaLabel && !$slots.header ? titleId : undefined"
     :aria-label="ariaLabel ?? ($slots.header ? title : undefined)"
     v-bind="rootAttrs()"
     @update:model-value="onUpdate"
     @after-enter="emit('afterEnter')"
-    @after-leave="emit('afterLeave')"
+    @after-leave="onAfterLeave"
   >
     <div class="gs-side-sheet__header">
       <div class="gs-side-sheet__heading">
@@ -205,8 +237,18 @@ onBeforeUnmount(() => nextTick(restoreFocus))
 
 <!-- Not scoped: the panel is rendered by Vuetify, in its overlay container. -->
 <style lang="scss">
+// The Crisp chat launcher sits above every overlay (its own z-index is far above Vuetify's), so it
+// would cover the sheet's pinned footer. Hide it while a sheet is open; Crisp keeps its state.
+body:has(.gs-side-sheet-root.v-overlay--active) .crisp-client {
+  display: none !important;
+}
+
 .gs-side-sheet-root {
   --v-overlay-opacity: 0.28;
+}
+
+.gs-side-sheet-root--kept-closed {
+  display: none !important;
 }
 
 .v-dialog > .v-overlay__content.gs-side-sheet {
@@ -240,7 +282,9 @@ onBeforeUnmount(() => nextTick(restoreFocus))
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 24px 0;
+  padding: 16px 24px;
+  // The same line as the footer's, so the pinned header reads apart from the scrolling body.
+  border-bottom: 1px solid #e4e4e4;
 }
 
 .gs-side-sheet__heading {
@@ -277,7 +321,7 @@ onBeforeUnmount(() => nextTick(restoreFocus))
 .gs-side-sheet__body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 12px 24px 24px;
+  padding: 20px 24px 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }

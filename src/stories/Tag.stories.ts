@@ -9,6 +9,8 @@ const colorOptions = [
   'emerald-green',
   'soft-green',
   'soft-red',
+  'status-green',
+  'status-grey',
 ]
 
 const meta: Meta<typeof GsTag> = {
@@ -100,4 +102,17 @@ export const SoftRedPill: Story = {
     icon: 'mdi-alert-circle-outline',
     pill: true,
   },
+}
+
+export const StatusPills: Story = {
+  render: () => ({
+    components: { GsTag },
+    template: `
+      <div style="display: flex; gap: 8px">
+        <GsTag label="Active" background-color="status-green" pill bold />
+        <GsTag label="Re-authenticate" background-color="soft-red" pill bold />
+        <GsTag label="Paused" background-color="status-grey" pill bold />
+      </div>
+    `,
+  }),
 }

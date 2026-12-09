@@ -295,6 +295,43 @@ describe('GsSideSheet', () => {
     expect(onAfterEnter).toHaveBeenCalledTimes(1)
   })
 
+  it('removes the body once closed, unless keepContent keeps it after the first open', async () => {
+    const body = () => document.body.querySelector('.kept')
+    const onAfterLeave = vi.fn()
+    const plain = mountSheet(
+      { modelValue: false, onAfterLeave },
+      { default: '<p class="kept">Body</p>' },
+    )
+    await plain.setProps({ modelValue: true })
+    await vi.waitFor(() => expect(body()).not.toBeNull())
+    await plain.setProps({ modelValue: false })
+    await vi.waitFor(() => expect(onAfterLeave).toHaveBeenCalledTimes(1))
+    await settle()
+    expect(body()).toBeNull()
+    plain.unmount()
+
+    const onKeptLeave = vi.fn()
+    const kept = mountSheet(
+      { modelValue: false, keepContent: true, onAfterLeave: onKeptLeave },
+      { default: '<p class="kept">Body</p>' },
+    )
+    await settle()
+    // Not before the first open.
+    expect(body()).toBeNull()
+    await kept.setProps({ modelValue: true })
+    await vi.waitFor(() => expect(body()).not.toBeNull())
+    await kept.setProps({ modelValue: false })
+    await vi.waitFor(() => expect(onKeptLeave).toHaveBeenCalledTimes(1))
+    await settle()
+    expect(body()).not.toBeNull()
+    // The closed root is hidden as a whole, so it is no dialog and covers nothing.
+    const root = () => document.body.querySelector('.gs-side-sheet-root')
+    expect(root()?.classList.contains('gs-side-sheet-root--kept-closed')).toBe(true)
+    await kept.setProps({ modelValue: true })
+    await settle()
+    expect(root()?.classList.contains('gs-side-sheet-root--kept-closed')).toBe(false)
+  })
+
   it('calls the footer slot once per render, and counts a component as footer content', async () => {
     const counts = { body: 0, footer: 0 }
     const Empty = defineComponent({ render: () => null })

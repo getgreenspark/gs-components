@@ -18,6 +18,8 @@ import { RulesMixin } from './helpers/RulesMixin';
 import { default as GsActionButton, ActionButtonItem } from './components/GsActionButton.vue';
 import { default as GsActionCard } from './components/GsActionCard.vue';
 import { default as GsTooltip } from './components/GsTooltip.vue';
+import { default as GsOverflowMenu, OverflowMenuItem } from './components/GsOverflowMenu.vue';
+import { default as GsListItem } from './components/GsListItem.vue';
 import { default as GsPresetInput } from './components/GsPresetInput.vue';
 import { default as GsSimpleTable } from './components/GsSimpleTable.vue';
 import { SimpleTableColumn, SimpleTableItem, GsEmptyStateTitleTag, GsLayoutCardContentGap, GsLayoutCardPadding, GsLayoutCardTitleSize, GsLayoutCardTitleTag, GsLayoutCardVariant } from './helpers/interfaces';
@@ -44,12 +46,14 @@ declare module 'vue' {
         GsActionButton: (typeof import('./components/GsActionButton.vue'))['default'];
         GsActionCard: (typeof import('./components/GsActionCard.vue'))['default'];
         GsTooltip: (typeof import('./components/GsTooltip.vue'))['default'];
+        GsOverflowMenu: (typeof import('./components/GsOverflowMenu.vue'))['default'];
+        GsListItem: (typeof import('./components/GsListItem.vue'))['default'];
         GsPresetInput: (typeof import('./components/GsPresetInput.vue'))['default'];
         GsSimpleTable: (typeof import('./components/GsSimpleTable.vue'))['default'];
         GsLayoutCard: (typeof import('./components/GsLayoutCard.vue'))['default'];
     }
 }
-export { GsButton, GsAlertBar, GsFilter, type GsFilterCategory, GsMediaCard, GsAmountPicker, type GsAmountPreset, GsSideSheet, GsEmptyState, type GsEmptyStateTitleTag, GsCopyButton, GsCodeBlock, GsColorPicker, type GsColorMode, GsTabs, type TabItem, GsTag, GsSelect, GsDivider, GsInput, GsDateInput, RulesMixin, GsActionButton, type ActionButtonItem, GsActionCard, GsTooltip, GsPresetInput, GsSimpleTable, type SimpleTableColumn, type SimpleTableItem, GsLayoutCard, type GsLayoutCardVariant, type GsLayoutCardTitleTag, type GsLayoutCardTitleSize, type GsLayoutCardContentGap, type GsLayoutCardPadding, };
+export { GsButton, GsAlertBar, GsFilter, type GsFilterCategory, GsMediaCard, GsAmountPicker, type GsAmountPreset, GsSideSheet, GsEmptyState, type GsEmptyStateTitleTag, GsCopyButton, GsCodeBlock, GsColorPicker, type GsColorMode, GsTabs, type TabItem, GsTag, GsSelect, GsDivider, GsInput, GsDateInput, RulesMixin, GsActionButton, type ActionButtonItem, GsActionCard, GsTooltip, GsOverflowMenu, type OverflowMenuItem, GsListItem, GsPresetInput, GsSimpleTable, type SimpleTableColumn, type SimpleTableItem, GsLayoutCard, type GsLayoutCardVariant, type GsLayoutCardTitleTag, type GsLayoutCardTitleSize, type GsLayoutCardContentGap, type GsLayoutCardPadding, };
 declare const GsComponents: {
     install(app: {
         component: (name: string, component: unknown) => unknown;
