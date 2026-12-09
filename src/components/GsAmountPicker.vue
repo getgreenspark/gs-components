@@ -118,8 +118,14 @@ watch(
 )
 
 async function toggleOther() {
-  // Once on, "Other" stays on: only a preset leaves custom mode, so the field never disappears.
-  if (props.disabled || other.value) return
+  if (props.disabled) return
+  // A second click clears the custom amount, as a second click on a preset clears it.
+  if (other.value) {
+    other.value = false
+    draft.value = ''
+    emit('update:model-value', 0)
+    return
+  }
   other.value = true
   emit('update:model-value', props.modelValue)
   await nextTick()

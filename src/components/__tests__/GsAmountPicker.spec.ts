@@ -164,16 +164,25 @@ describe('GsAmountPicker', () => {
       expect(updates(wrapper)).toEqual([[0]])
     })
 
-    it('keeps the field open and pressed when clicked while on', async () => {
+    it('clears the custom amount and closes the field when clicked while on', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
       expect(field(wrapper).exists()).toBe(true)
 
       await other(wrapper).trigger('click')
 
-      expect(field(wrapper).exists()).toBe(true)
-      expect(field(wrapper).element.value).toBe('3')
-      expect(updates(wrapper)).toEqual([])
-      expect(other(wrapper).attributes('aria-pressed')).toBe('true')
+      expect(field(wrapper).exists()).toBe(false)
+      expect(updates(wrapper)).toEqual([[0]])
+      expect(other(wrapper).attributes('aria-pressed')).toBe('false')
+    })
+
+    it('opens an empty field when turned on again after clearing', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await other(wrapper).trigger('click')
+      await wrapper.setProps({ modelValue: 0 })
+      await other(wrapper).trigger('click')
+
+      expect(field(wrapper).element.value).toBe('')
     })
 
     it('focuses the field when the user turns Other on, but not on mount', async () => {

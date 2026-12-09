@@ -12818,7 +12818,13 @@ const Gn = (e) => {
     );
     async function w() {
       var E;
-      n.disabled || o.value || (o.value = !0, a("update:model-value", n.modelValue), await Ge(), (E = m.value) == null || E.focus());
+      if (!n.disabled) {
+        if (o.value) {
+          o.value = !1, g.value = "", a("update:model-value", 0);
+          return;
+        }
+        o.value = !0, a("update:model-value", n.modelValue), await Ge(), (E = m.value) == null || E.focus();
+      }
     }
     function x(E) {
       if (n.disabled) return;
@@ -12930,7 +12936,7 @@ const Gn = (e) => {
       }, 8, ["model-value", "rules", "disabled"])) : _e("", !0)
     ], 2));
   }
-}), Lm = /* @__PURE__ */ Me(Om, [["__scopeId", "data-v-ec0156c9"]]), Nm = ["src", "alt"], Rm = { class: "gs-media-card__title-row" }, Dm = {
+}), Lm = /* @__PURE__ */ Me(Om, [["__scopeId", "data-v-7a50e2d9"]]), Nm = ["src", "alt"], Rm = { class: "gs-media-card__title-row" }, Dm = {
   key: 0,
   class: "gs-media-card__title-action"
 }, Mm = {
