@@ -4,6 +4,7 @@ import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import dts from 'vite-plugin-dts';
 import vuetify, { transformAssetUrls } from 'vite-plugin-vuetify';
+const MDI_ICONSET = 'vuetify/iconsets/mdi';
 export default defineConfig({
     resolve: {
         alias: {
@@ -32,11 +33,24 @@ export default defineConfig({
         },
         rollupOptions: {
             treeshake: true,
-            external: ['vue', 'vuetify', '@mdi/font'],
+            // Every vuetify import, not only the bare package: auto-import pulls components from
+            // vuetify/components and their styles from vuetify/lib. Bundling them gives the library its
+            // own overlay stack, so its menus open behind the app's dialogs. The mdi icon set stays
+            // bundled: Vuetify's browser build has no global for it, so the UMD build could not load it.
+            external: (id) => id === 'vue' || id === '@mdi/font' || (/^vuetify(\/|$)/.test(id) && id !== MDI_ICONSET),
             output: {
-                globals: {
-                    vue: 'Vue',
-                    vuetify: 'Vuetify',
+                // Vuetify's browser build puts its components and directives on the Vuetify global.
+                // Rollup also passes the bundle's own name through here: anything else keeps its name.
+                globals: (id) => {
+                    if (id === 'vue')
+                        return 'Vue';
+                    if (id.startsWith('vuetify/components'))
+                        return 'Vuetify.components';
+                    if (id === 'vuetify/directives')
+                        return 'Vuetify.directives';
+                    if (/^vuetify(\/|$)/.test(id))
+                        return 'Vuetify';
+                    return undefined;
                 },
             },
         },
