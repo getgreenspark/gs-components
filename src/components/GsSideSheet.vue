@@ -3,6 +3,10 @@
 // saves the page's inline styles and scroll position, and the last one to close restores them.
 let lockCount = 0
 let restorePage: (() => void) | undefined
+// The open sheets, the last one on top. Only that one keeps keyboard focus inside itself.
+const openSheets: object[] = []
+// The dev warning about a dialog under the sheet is shown once.
+let warnedAboutDialog = false
 
 // Locks the page the way Vuetify's blocking overlays do: the root element is pinned in place, so a
 // scrollbar that Vuetify forces on it stays and the page does not shift.
@@ -34,6 +38,13 @@ function lockPage() {
 
     restorePage = () => {
       Object.assign(style, previous)
+      // A Vuetify overlay opened from the sheet is still blocking the page. Hand it the position, so
+      // its own restore lands there; scrolling now would do nothing while its class pins the root.
+      if (root.classList.contains('v-overlay-scroll-blocked')) {
+        style.setProperty('--v-body-scroll-x', `${-scrollX}px`)
+        style.setProperty('--v-body-scroll-y', `${-scrollY}px`)
+        return
+      }
       const { scrollBehavior } = style
       style.scrollBehavior = 'auto'
       window.scrollTo(scrollX, scrollY)
@@ -62,7 +73,11 @@ defineOptions({ name: 'GsSideSheet', inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
-    /** Whether the sheet is open (`v-model`). */
+    /**
+     * Whether the sheet is open (`v-model`). Do not open it from inside a Vuetify dialog: the dialog
+     * stacks above the sheet and keeps focus. A popup (menu, select) or dialog opened from the sheet
+     * is fine.
+     */
     modelValue: boolean
     /** A number is read as pixels. Under 600px wide the sheet always fills the screen. */
     width?: number | string
@@ -90,7 +105,7 @@ defineSlots<{
 }>()
 
 const FOCUSABLE =
-  'a[href], button, input:not([type="hidden"]), select, textarea, [contenteditable="true"], [tabindex]'
+  'a[href], button, input:not([type="hidden"]), select, textarea, summary, iframe, audio[controls], video[controls], [contenteditable="true"], [tabindex]'
 // An open select or menu closes on Escape; the Escape that closes it must not also close the sheet.
 const OPEN_POPUP = '[aria-haspopup][aria-expanded="true"]'
 
@@ -105,6 +120,7 @@ const cssWidth = computed(() =>
 let opener: HTMLElement | null = null
 let unlockScroll: (() => void) | undefined
 let escapeHitsPopup = false
+const self = {}
 
 function close() {
   emit('update:modelValue', false)
@@ -114,16 +130,52 @@ function close() {
 function release() {
   unlockScroll?.()
   unlockScroll = undefined
-  if (opener?.isConnected) opener.focus()
+  const index = openSheets.indexOf(self)
+  if (index >= 0) openSheets.splice(index, 1)
+  document.removeEventListener('focusin', onFocusIn)
+  document.removeEventListener('keydown', onDocumentKeydown)
+  // Another sheet may be open on top, or focus may be in a popup: only take focus back from this sheet.
+  const active = document.activeElement
+  const focusIsHere = !active || active === document.body || !!panel.value?.contains(active)
+  if (opener?.isConnected && focusIsHere) opener.focus()
   opener = null
+}
+
+const isTopmost = () => openSheets[openSheets.length - 1] === self
+
+// Focus that lands outside the sheet, e.g. when the focused control was removed, returns to the panel.
+// An active Vuetify overlay (a menu or dialog opened from the sheet) keeps its own focus.
+function onFocusIn(event: FocusEvent) {
+  const { target } = event
+  if (!isTopmost() || !panel.value || !(target instanceof Element)) return
+  if (panel.value.contains(target) || target.closest('.v-overlay--active')) return
+  panel.value.focus()
+}
+
+// A removed focused control leaves focus on the body without a focusin; the keys then miss the panel.
+function onDocumentKeydown(event: KeyboardEvent) {
+  if (!isTopmost() || document.activeElement !== document.body) return
+  onKeydownCapture(event)
+  onKeydown(event)
 }
 
 watch(
   () => props.modelValue,
   async (open) => {
     if (open) {
+      if (
+        import.meta.env.DEV &&
+        !warnedAboutDialog &&
+        document.querySelector('.v-overlay--active.v-dialog, .v-overlay--active .v-dialog')
+      ) {
+        warnedAboutDialog = true
+        console.warn('GsSideSheet opened from a Vuetify dialog: it renders under the dialog.')
+      }
       opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
       unlockScroll = lockPage()
+      openSheets.push(self)
+      document.addEventListener('focusin', onFocusIn)
+      document.addEventListener('keydown', onDocumentKeydown)
       await nextTick()
       panel.value?.focus()
     } else {
@@ -135,10 +187,20 @@ watch(
 
 onBeforeUnmount(release)
 
-function isTabbable(el: HTMLElement) {
+// Tab skips the unchecked radios of a group that has a checked one.
+function isSkippedRadio(el: HTMLElement, root: HTMLElement) {
+  if (!(el instanceof HTMLInputElement) || el.type !== 'radio' || el.checked || !el.name)
+    return false
+  return Array.from(root.querySelectorAll<HTMLInputElement>('input[type="radio"]:checked')).some(
+    (radio) => radio.name === el.name,
+  )
+}
+
+function isTabbable(el: HTMLElement, root: HTMLElement) {
   return (
     el.tabIndex >= 0 &&
-    !el.hasAttribute('disabled') &&
+    !el.matches(':disabled') &&
+    !isSkippedRadio(el, root) &&
     !el.closest('[inert]') &&
     // A control hidden with `visibility` keeps its box but cannot take focus.
     !['hidden', 'collapse'].includes(getComputedStyle(el).visibility) &&
@@ -165,19 +227,32 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Tab' || !panel.value) return
 
   // Focus wraps inside the sheet; the panel itself counts as the position before the first control.
-  const tabbable = Array.from(panel.value.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    isTabbable,
+  const root = panel.value
+  const tabbable = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) =>
+    isTabbable(el, root),
   )
   const first = tabbable[0]
   const last = tabbable[tabbable.length - 1]
   const active = document.activeElement
   if (!first || !last) {
     event.preventDefault()
-    panel.value.focus()
-  } else if (event.shiftKey && (active === first || active === panel.value)) {
+    root.focus()
+    return
+  }
+  // Decided by position, so a control that cannot be tabbed to, such as a tabindex="-1" one, still wraps.
+  // On the body (a removed control had focus) the browser would leave for the page behind the sheet.
+  const lost = !active || !root.contains(active)
+  const afterLast =
+    !!active &&
+    (active === last || !!(last.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING))
+  const beforeFirst =
+    !!active &&
+    (active === first ||
+      !!(first.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_PRECEDING))
+  if (event.shiftKey && (lost || beforeFirst)) {
     event.preventDefault()
     last.focus()
-  } else if (!event.shiftKey && active === last) {
+  } else if (!event.shiftKey && (lost || afterLast)) {
     event.preventDefault()
     first.focus()
   }

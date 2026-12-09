@@ -1,7 +1,11 @@
 declare const _default: typeof __VLS_export;
 export default _default;
 declare const __VLS_export: __VLS_WithSlots<import('vue').DefineComponent<{
-    /** Whether the sheet is open (`v-model`). */
+    /**
+     * Whether the sheet is open (`v-model`). Do not open it from inside a Vuetify dialog: the dialog
+     * stacks above the sheet and keeps focus. A popup (menu, select) or dialog opened from the sheet
+     * is fine.
+     */
     modelValue: boolean;
     /** A number is read as pixels. Under 600px wide the sheet always fills the screen. */
     width?: number | string;
@@ -14,7 +18,11 @@ declare const __VLS_export: __VLS_WithSlots<import('vue').DefineComponent<{
     "update:modelValue": (value: boolean) => any;
     close: () => any;
 }, string, import('vue').PublicProps, Readonly<{
-    /** Whether the sheet is open (`v-model`). */
+    /**
+     * Whether the sheet is open (`v-model`). Do not open it from inside a Vuetify dialog: the dialog
+     * stacks above the sheet and keeps focus. A popup (menu, select) or dialog opened from the sheet
+     * is fine.
+     */
     modelValue: boolean;
     /** A number is read as pixels. Under 600px wide the sheet always fills the screen. */
     width?: number | string;

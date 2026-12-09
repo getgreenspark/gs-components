@@ -62,6 +62,8 @@ import { GsButton } from '@getgreenspark/gs-components'
 | `GsSideSheet`    | Right-hand modal panel with a scrim, focus trap and `v-model` |
 | `GsEmptyState`   | Centred title, text and actions for a list with nothing in it |
 
+`GsSideSheet` must not be opened from inside a Vuetify dialog: the dialog stacks above it and keeps focus. A menu, select or dialog opened from the sheet is fine. In dev builds a console warning says so.
+
 More components and documentation coming soon.
 
 ## Development

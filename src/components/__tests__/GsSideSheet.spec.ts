@@ -56,6 +56,7 @@ describe('GsSideSheet', () => {
     document.body.innerHTML = ''
     document.body.removeAttribute('style')
     document.documentElement.removeAttribute('style')
+    document.documentElement.classList.remove('v-overlay-scroll-blocked')
     stubLayout()
     scrollTo.mockReset()
     window.scrollTo = scrollTo as unknown as typeof window.scrollTo
@@ -287,6 +288,18 @@ describe('GsSideSheet', () => {
     expect(dialog()!.getAttribute('data-testid')).toBe('sheet')
   })
 
+  it('warns once in dev when opened while a Vuetify dialog is active', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const dialogEl = document.createElement('div')
+    dialogEl.className = 'v-overlay v-overlay--active v-dialog'
+    document.body.appendChild(dialogEl)
+
+    mountSheet()
+    mountSheet()
+
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+
   describe('focus', () => {
     it('moves into the sheet on open and returns to the opener on close', async () => {
       const opener = document.createElement('button')
@@ -382,6 +395,111 @@ describe('GsSideSheet', () => {
 
       press('Tab', { shiftKey: true })
       expect(document.activeElement).toBe(last)
+    })
+
+    it('wraps from a control that cannot be tabbed to, by its position in the sheet', async () => {
+      mountSheet(
+        {},
+        {
+          header: '<span class="before" tabindex="-1">Eyebrow</span>',
+          default: '<input class="last" /><div class="after" tabindex="-1">Note</div>',
+        },
+      )
+      await nextTick()
+      const close = dialog()!.querySelector<HTMLElement>('.gs-side-sheet__close')!
+      const last = dialog()!.querySelector<HTMLElement>('.last')!
+
+      dialog()!.querySelector<HTMLElement>('.after')!.focus()
+      press('Tab')
+      expect(document.activeElement).toBe(close)
+
+      dialog()!.querySelector<HTMLElement>('.before')!.focus()
+      press('Tab', { shiftKey: true })
+      expect(document.activeElement).toBe(last)
+    })
+
+    it('skips what the browser skips: disabled fieldsets and unchecked radios of a checked group', async () => {
+      mountSheet(
+        {},
+        {
+          default: `
+            <input class="last" />
+            <input type="radio" name="g" class="skip-radio" />
+            <input type="radio" name="g" checked />
+            <fieldset disabled><input class="skip-fieldset" /></fieldset>`,
+        },
+      )
+      await nextTick()
+      const radio = dialog()!.querySelector<HTMLElement>('input[type="radio"]:checked')!
+      const close = dialog()!.querySelector<HTMLElement>('.gs-side-sheet__close')!
+
+      radio.focus()
+      press('Tab')
+      expect(document.activeElement).toBe(close)
+    })
+
+    it('counts an iframe as a stop of the trap', async () => {
+      mountSheet({}, { default: '<input class="first" /><iframe class="last"></iframe>' })
+      await nextTick()
+      const frame = dialog()!.querySelector<HTMLElement>('.last')!
+      const close = dialog()!.querySelector<HTMLElement>('.gs-side-sheet__close')!
+
+      frame.focus()
+      press('Tab')
+      expect(document.activeElement).toBe(close)
+    })
+
+    it('brings focus back to the panel when it lands outside the sheet', async () => {
+      mountSheet({}, { default: '<button class="row">Row</button>' })
+      const outside = document.createElement('button')
+      const overlay = document.createElement('div')
+      overlay.className = 'v-overlay--active'
+      const inOverlay = document.createElement('button')
+      overlay.appendChild(inOverlay)
+      document.body.append(outside, overlay)
+      await nextTick()
+
+      // A menu or dialog opened from the sheet keeps its own focus.
+      inOverlay.focus()
+      expect(document.activeElement).toBe(inOverlay)
+
+      outside.focus()
+      expect(document.activeElement).toBe(dialog())
+    })
+
+    it('keeps Escape and Tab working when the focused control was removed', async () => {
+      const wrapper = mountSheet({}, { default: '<button class="row">Row</button>' })
+      await nextTick()
+      const close = dialog()!.querySelector<HTMLElement>('.gs-side-sheet__close')!
+
+      dialog()!.querySelector<HTMLElement>('.row')!.focus()
+      dialog()!.querySelector('.row')!.remove()
+      expect(document.activeElement).toBe(document.body)
+
+      press('Tab')
+      expect(document.activeElement).toBe(close)
+
+      document.body.focus()
+      ;(document.activeElement as HTMLElement).blur()
+      press('Escape')
+      expect(wrapper.emitted('close')).toHaveLength(1)
+    })
+
+    it('leaves focus alone when the lower of two sheets closes under the open one', async () => {
+      const button = document.createElement('button')
+      document.body.appendChild(button)
+      button.focus()
+      const lower = mountSheet({ modelValue: false })
+      await lower.setProps({ modelValue: true })
+      const upper = mountSheet({ modelValue: false })
+      await upper.setProps({ modelValue: true })
+      await nextTick()
+      const upperDialog = document.activeElement
+      expect(upperDialog).toHaveProperty('tagName', 'ASIDE')
+
+      await lower.setProps({ modelValue: false })
+      expect(document.activeElement).toBe(upperDialog)
+      expect(document.activeElement).not.toBe(button)
     })
 
     it('does not let a sheet without controls lose focus', async () => {
@@ -498,6 +616,34 @@ describe('GsSideSheet', () => {
 
       expect(root.style.position).toBe('')
       expect(scrollTo).toHaveBeenCalledWith(12, 800)
+    })
+
+    it('hands the position to a Vuetify overlay still open when the sheet closes first', async () => {
+      stubPage({ scrollbar: 0, scrollY: 1500 })
+      const wrapper = mountSheet({ modelValue: false })
+      await wrapper.setProps({ modelValue: true })
+
+      // A v-dialog opened from the sheet reads no scroll position from the pinned root.
+      root.classList.add('v-overlay-scroll-blocked')
+      root.style.setProperty('--v-body-scroll-y', '0px')
+      await wrapper.setProps({ modelValue: false })
+
+      expect(root.style.position).toBe('')
+      expect(root.style.getPropertyValue('--v-body-scroll-y')).toBe('-1500px')
+      expect(root.style.getPropertyValue('--v-body-scroll-x')).toBe('0px')
+      expect(scrollTo).not.toHaveBeenCalled()
+    })
+
+    it('scrolls back itself when the Vuetify overlay closed before the sheet', async () => {
+      stubPage({ scrollbar: 0, scrollY: 1500 })
+      const wrapper = mountSheet({ modelValue: false })
+      await wrapper.setProps({ modelValue: true })
+
+      root.classList.add('v-overlay-scroll-blocked')
+      root.classList.remove('v-overlay-scroll-blocked')
+      await wrapper.setProps({ modelValue: false })
+
+      expect(scrollTo).toHaveBeenCalledWith(0, 1500)
     })
   })
 })
