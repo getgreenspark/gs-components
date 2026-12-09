@@ -467,6 +467,24 @@ describe('GsSideSheet', () => {
       expect(document.activeElement).toBe(opener)
     })
 
+    it('does not return to a control pressed long before the sheet opened from code', async () => {
+      const pressedEarlier = document.createElement('button')
+      document.body.appendChild(pressedEarlier)
+      const now = Date.now()
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+      pressedEarlier.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+      pressedEarlier.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }))
+      clock.mockReturnValue(now + 5 * 60_000)
+
+      const wrapper = mountSheet({ modelValue: false })
+      await wrapper.setProps({ modelValue: true })
+      await settle()
+      await wrapper.setProps({ modelValue: false })
+      await settle()
+
+      expect(document.activeElement).not.toBe(pressedEarlier)
+    })
+
     it('does not try to focus an opener that is still in the page but hidden', async () => {
       const holder = document.createElement('div')
       const opener = document.createElement('button')

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { VIcon } from 'vuetify/components'
+import { SlotNodes, slotHasContent } from '@/helpers/slotHasContent'
 
 defineOptions({ name: 'GsListItem' })
 
@@ -13,17 +14,33 @@ withDefaults(
   }>(),
   { title: undefined, icon: undefined, interactive: false },
 )
+
+// The leading, default and trailing wrappers are left out when their slot renders nothing, but a component
+// always counts as content: put `v-if` on the `<template #slot>`.
+defineSlots<{
+  /** Replaces the icon at the start, e.g. a logo. */
+  leading?(): unknown
+  /** Replaces the title text, e.g. with a button that opens the row. */
+  title?(): unknown
+  /** Beside the title, e.g. a status tag. */
+  tag?(): unknown
+  /** Meta lines under the title. */
+  default?(): unknown
+  /** At the end of the row: pills, switches and a menu. */
+  trailing?(): unknown
+}>()
 </script>
 
 <template>
   <div :class="['gs-list-item', { 'gs-list-item--interactive': interactive }]">
-    <div v-if="$slots.leading || icon" class="gs-list-item__leading">
-      <slot name="leading">
-        <span class="gs-list-item__icon" aria-hidden="true">
+    <template v-for="(leading, index) in [$slots.leading?.()]" :key="index">
+      <div v-if="slotHasContent(leading) || icon" class="gs-list-item__leading">
+        <SlotNodes v-if="slotHasContent(leading)" :nodes="leading" />
+        <span v-else class="gs-list-item__icon" aria-hidden="true">
           <v-icon :icon="icon" size="22" />
         </span>
-      </slot>
-    </div>
+      </div>
+    </template>
     <div class="gs-list-item__content">
       <div class="gs-list-item__heading">
         <span class="gs-list-item__title">
@@ -31,13 +48,17 @@ withDefaults(
         </span>
         <slot name="tag" />
       </div>
-      <div v-if="$slots.default" class="gs-list-item__meta">
-        <slot />
+      <template v-for="(meta, index) in [$slots.default?.()]" :key="index">
+        <div v-if="slotHasContent(meta)" class="gs-list-item__meta">
+          <SlotNodes :nodes="meta" />
+        </div>
+      </template>
+    </div>
+    <template v-for="(trailing, index) in [$slots.trailing?.()]" :key="index">
+      <div v-if="slotHasContent(trailing)" class="gs-list-item__trailing">
+        <SlotNodes :nodes="trailing" />
       </div>
-    </div>
-    <div v-if="$slots.trailing" class="gs-list-item__trailing">
-      <slot name="trailing" />
-    </div>
+    </template>
   </div>
 </template>
 

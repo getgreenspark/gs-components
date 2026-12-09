@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useAttrs } from 'vue'
+import { computed, mergeProps, nextTick, onBeforeUnmount, ref, useAttrs } from 'vue'
 import { VIcon, VMenu } from 'vuetify/components'
 import { useTranslate } from '@tolgee/vue'
 
@@ -52,6 +52,8 @@ const copyStates = ref<Record<string, CopyState>>({})
 // The last copy result, for screen readers.
 const status = ref('')
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
+// One timer for the announcement, so an earlier copy's reset does not clear a newer result.
+let statusTimer: ReturnType<typeof setTimeout> | undefined
 let unmounted = false
 
 // A line goes above the first destructive item, unless it is the first item.
@@ -88,6 +90,17 @@ function onToggle(open: boolean): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Enter') {
+    const key = (event.target as HTMLElement).closest<HTMLElement>('[role="menuitem"]')?.dataset.key
+    const item = props.items.find((candidate) => candidate.key === key)
+    if (!item) return
+    // Vuetify's menu takes Enter as a move to the next item in the tab order, and closes the menu as the
+    // items are out of it. Enter acts on the item as a click does instead; Space clicks it natively.
+    event.preventDefault()
+    event.stopPropagation()
+    onItemClick(item)
+    return
+  }
   const items = menuItems()
   if (!items.length) return
   const current = items.indexOf(document.activeElement as HTMLElement)
@@ -115,6 +128,8 @@ function onKeydown(event: KeyboardEvent): void {
 function showCopyState(key: string, state: CopyState): void {
   copyStates.value = { ...copyStates.value, [key]: state }
   status.value = t.value(state === 'copied' ? 'copied' : 'copy_failed')
+  clearTimeout(statusTimer)
+  statusTimer = setTimeout(() => (status.value = ''), RESET_MS)
   clearTimeout(timers.get(key))
   timers.set(
     key,
@@ -122,7 +137,6 @@ function showCopyState(key: string, state: CopyState): void {
       copyStates.value = Object.fromEntries(
         Object.entries(copyStates.value).filter(([itemKey]) => itemKey !== key),
       )
-      status.value = ''
     }, RESET_MS),
   )
 }
@@ -172,6 +186,7 @@ const itemIcon = (item: OverflowMenuItem): string | undefined => {
 onBeforeUnmount(() => {
   unmounted = true
   for (const timer of timers.values()) clearTimeout(timer)
+  clearTimeout(statusTimer)
 })
 </script>
 
@@ -188,7 +203,7 @@ onBeforeUnmount(() => {
     <template #activator="{ props: menuProps }">
       <button
         type="button"
-        v-bind="{ ...menuProps, ...attrs }"
+        v-bind="mergeProps(menuProps, attrs)"
         :class="[
           'gs-overflow-menu__button',
           `gs-overflow-menu__button--${variant}`,

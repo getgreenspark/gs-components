@@ -66,6 +66,27 @@ describe('GsListItem', () => {
     expect(mountItem().find('.gs-list-item__meta').exists()).toBe(false)
   })
 
+  it('leaves out a slot wrapper whose slot renders only v-if="false" content', () => {
+    const wrapper = mountItem(
+      {},
+      {
+        leading: '<img v-if="false" alt="" />',
+        default: '<span v-if="false">All orders</span>  ',
+        trailing: '<button v-if="false">More</button>',
+      },
+    )
+
+    expect(wrapper.find('.gs-list-item__leading').exists()).toBe(false)
+    expect(wrapper.find('.gs-list-item__meta').exists()).toBe(false)
+    expect(wrapper.find('.gs-list-item__trailing').exists()).toBe(false)
+  })
+
+  it('falls back to the icon when the leading slot renders nothing', () => {
+    const wrapper = mountItem({ icon: 'mdi-cart-outline' }, { leading: '<img v-if="false" />' })
+
+    expect(wrapper.find('.gs-list-item__icon .mdi-cart-outline').exists()).toBe(true)
+  })
+
   it('marks an interactive row', () => {
     expect(mountItem({ interactive: true }).classes()).toContain('gs-list-item--interactive')
     expect(mountItem().classes()).not.toContain('gs-list-item--interactive')

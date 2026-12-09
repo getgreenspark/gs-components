@@ -1,16 +1,21 @@
 <script lang="ts">
 // Safari and Firefox on macOS do not focus a button on a mouse click, so the opener of a sheet may not
-// have focus. The control last pressed is kept for it.
+// have focus. The control last pressed is kept for it, but only for a moment after its release: a press
+// long before a sheet opened from code is not what opened it.
+const PRESS_MS = 1000
 let pressed: HTMLElement | null = null
+let pressedAt = 0
 if (typeof document !== 'undefined') {
   document.addEventListener(
     'pointerdown',
     (event) => {
       const target = event.target instanceof Element ? event.target : null
       pressed = target?.closest<HTMLElement>('button, a[href], [tabindex], [role="button"]') ?? null
+      pressedAt = Date.now()
     },
     true,
   )
+  document.addEventListener('pointerup', () => (pressedAt = Date.now()), true)
 }
 </script>
 
@@ -130,7 +135,8 @@ function onPanelKeydown(event: KeyboardEvent) {
 // With no focus, as after a mouse click in Safari, the opener is the control that was pressed.
 function findOpener() {
   const focused = document.activeElement
-  const source = !focused || focused === document.body ? pressed : focused
+  const recentPress = Date.now() - pressedAt < PRESS_MS ? pressed : null
+  const source = !focused || focused === document.body ? recentPress : focused
   pressed = null
   if (!(source instanceof HTMLElement) || !source.isConnected) return null
   const overlay = source.closest('.v-overlay')

@@ -5,21 +5,18 @@ type __VLS_Props = {
     /** A green border on hover, for a row that opens something. */
     interactive?: boolean;
 };
-declare const __VLS_template: () => {
-    __VLS_Slots: {
-        leading?: (props: {}) => any;
-    } & {
-        title?: (props: {}) => any;
-    } & {
-        tag?: (props: {}) => any;
-    } & {
-        default?: (props: {}) => any;
-    } & {
-        trailing?: (props: {}) => any;
-    };
-    __VLS_RootEl: HTMLDivElement;
+type __VLS_Slots = {
+    /** Replaces the icon at the start, e.g. a logo. */
+    leading?(): unknown;
+    /** Replaces the title text, e.g. with a button that opens the row. */
+    title?(): unknown;
+    /** Beside the title, e.g. a status tag. */
+    tag?(): unknown;
+    /** Meta lines under the title. */
+    default?(): unknown;
+    /** At the end of the row: pills, switches and a menu. */
+    trailing?(): unknown;
 };
-type __VLS_Slots = ReturnType<typeof __VLS_template>['__VLS_Slots'];
 declare const __VLS_base: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
     title: string;
     icon: string;

@@ -180,6 +180,69 @@ describe('GsOverflowMenu', () => {
     expect(item('copy_id').textContent).toContain('Copy failed')
   })
 
+  it('acts on the focused item on Enter, as a click does', async () => {
+    const wrapper = mountMenu()
+    await open(wrapper)
+    const enter = (element: HTMLElement) => {
+      element.focus()
+      element.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      )
+    }
+
+    enter(item('copy_id'))
+    await settle()
+    expect(writeText).toHaveBeenCalledWith('int_a3f9')
+    expect(wrapper.emitted('copied')).toEqual([['copy_id']])
+    expect(wrapper.get('button').attributes('aria-expanded')).toBe('true')
+
+    enter(item('rename'))
+    await settle()
+    expect(wrapper.emitted('select')).toEqual([['rename']])
+    expect(wrapper.get('button').attributes('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(wrapper.get('button').element)
+  })
+
+  it('keeps a click listener given to it alongside its own, so the menu still opens', async () => {
+    const onClick = vi.fn((event: MouseEvent) => event.stopPropagation())
+    const wrapper = mountMenu({ onClick })
+    await open(wrapper)
+
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('button').attributes('aria-expanded')).toBe('true')
+    expect(menu()).not.toBeNull()
+  })
+
+  it('does not let an earlier copy clear the announcement of a later one', async () => {
+    const twoCopies: OverflowMenuItem[] = [
+      { key: 'copy_id', label: 'Copy integration ID', copyText: 'int_a3f9' },
+      { key: 'copy_url', label: 'Copy webhook URL', copyText: 'https://example.com/hook' },
+    ]
+    const wrapper = mountMenu({ items: twoCopies })
+    await open(wrapper)
+    vi.useFakeTimers()
+    const status = () => document.body.querySelector('[role="status"]')?.textContent
+
+    item('copy_id').click()
+    await flushPromises()
+    vi.advanceTimersByTime(1500)
+    writeText.mockRejectedValue(new Error('denied'))
+    item('copy_url').click()
+    await flushPromises()
+    expect(status()).toBe('Copy failed')
+
+    // The first copy's two seconds are up: its item resets, the newer announcement stays.
+    vi.advanceTimersByTime(600)
+    await flushPromises()
+    expect(item('copy_id').textContent).toContain('Copy integration ID')
+    expect(item('copy_url').textContent).toContain('Copy failed')
+    expect(status()).toBe('Copy failed')
+
+    vi.advanceTimersByTime(1400)
+    await flushPromises()
+    expect(status()).toBe('')
+  })
+
   it('does not open when disabled', async () => {
     const wrapper = mountMenu({ disabled: true })
     await open(wrapper)

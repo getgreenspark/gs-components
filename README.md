@@ -15,6 +15,11 @@ or using yarn:
 yarn add @getgreenspark/gs-components
 ```
 
+The app installs its own Vuetify (peer `^3.8.9`) and imports `vuetify/styles`; see [Global Registration](#global-registration).
+
+**Breaking change in 2.0.0:** the plugin no longer installs Vuetify. An app that relied on `app.use(gsComponents)` to set
+Vuetify up must now create its own instance with `createVuetify()` and install it with `app.use(vuetify)`, before or after `app.use(gsComponents)`.
+
 ## Usage
 
 ### Global Registration
@@ -23,12 +28,15 @@ You can register all components globally in your Vue app:
 
 ```ts
 import { createApp } from 'vue'
+import { createVuetify } from 'vuetify'
+import 'vuetify/styles'
 import App from './App.vue'
 
 import gsComponents from '@getgreenspark/gs-components'
 import '@getgreenspark/gs-components/gs-components.css'
 
 const app = createApp(App)
+app.use(createVuetify()) // the app's own Vuetify; the plugin does not install it
 app.use(gsComponents)
 app.mount('#app')
 ```
@@ -82,9 +90,9 @@ Known limits of `GsSideSheet`:
 
 `GsTag` status pills: pass `pill` and `bold` with `background-color` `status-green` (active, running), `soft-red` (an error the user must act on, such as Re-authenticate) or `status-grey` (paused, disabled, ended), so a status looks the same everywhere. `size="small"` draws a 12px tag for a note inside a tile, such as "1 connected".
 
-`GsOverflowMenu` takes `items` (`{ key, label, description?, icon?, danger?, copyText? }`) and a required `label`, the accessible name of the button and the menu. Choosing an item closes the menu, returns focus to the button and emits `select(key)`. An item with `copyText` copies that text instead: it says Copied (or Copy failed) in place for two seconds, the menu stays open, and it emits `copied(key)` or `copy-error(key, reason)`. A line goes above the first `danger` item. Arrow keys, Home and End move between items; Escape closes. `variant` is `plain` (36px, for rows) or `outlined` (48px, beside other buttons). Extra attributes such as `data-testid` go on the button, and each item carries `data-key`.
+`GsOverflowMenu` takes `items` (`{ key, label, description?, icon?, danger?, copyText? }`) and a required `label`, the accessible name of the button and the menu. Choosing an item closes the menu, returns focus to the button and emits `select(key)`. An item with `copyText` copies that text instead: it says Copied (or Copy failed) in place for two seconds, the menu stays open, and it emits `copied(key)` or `copy-error(key, reason)`. A line goes above the first `danger` item. Enter and Space choose the focused item, as a click does; arrow keys, Home and End move between items; Escape closes. `variant` is `plain` (36px, for rows) or `outlined` (48px, beside other buttons). Extra attributes such as `data-testid` go on the button, and each item carries `data-key`.
 
-`GsListItem` holds no logic: an `icon` in a soft green circle (or the `leading` slot), the `title` (or the `title` slot), a `tag` slot beside it, meta lines in the default slot, and a `trailing` slot for pills, switches and a menu. The root is `position: relative` and the trailing slot sits above it, so a button in the `title` slot can stretch its click area over the row with `::after`. `interactive` turns the border green on hover.
+`GsListItem` holds no logic: an `icon` in a soft green circle (or the `leading` slot), the `title` (or the `title` slot), a `tag` slot beside it, meta lines in the default slot, and a `trailing` slot for pills, switches and a menu. The leading, meta and trailing wrappers are left out when their slot renders nothing, as for `GsSideSheet`'s footer. The root is `position: relative` and the trailing slot sits above it, so a button in the `title` slot can stretch its click area over the row with `::after`. `interactive` turns the border green on hover.
 
 `GsActionCard` is a `role="button"` card that is in the tab order and acts on Enter and Space. `variant="tile"` draws an off-white tile with the app's 8px corners whose border alone turns green on hover; `tone="danger"` draws its border red.
 
