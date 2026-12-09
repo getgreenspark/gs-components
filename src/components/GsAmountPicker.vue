@@ -117,6 +117,21 @@ const parse = (raw: string) => {
 // empty, so it would pass as no amount without a word.
 const unreadable = ref(false)
 
+// Text the picker writes itself is always readable, so the error goes with the old text.
+function showText(text: string) {
+  draft.value = text
+  unreadable.value = false
+}
+
+// Unreadable text and an empty field both read as 0, so the rules would not run again when one
+// becomes the other. Run them quietly, so the old error and the form's validity do not linger.
+watch(unreadable, (now, before) => {
+  if (before && !now) void nextTick(() => field.value?.validate(true))
+})
+
+// The field's focus, for a form that validates on blur.
+const focused = ref(false)
+
 // The library's rules are Vuetify rules; `Rule` is only looser about what a rule may return.
 // An amount outside `min` and `max` always fails, so a typed amount says why it counts as none.
 // Not the library's minValue and maxValue rules: that module starts its own Tolgee instance.
@@ -174,7 +189,7 @@ function followParent(value: number) {
   changedWhileFocused = false
   unreadable.value = false
   other.value = value > 0 && !matchesPreset(value)
-  if (parse(draft.value) !== value) draft.value = value > 0 ? String(value) : ''
+  if (parse(draft.value) !== value) showText(value > 0 ? String(value) : '')
 }
 
 // Compared by value, so a parent that builds the presets on each render does not reset the field.
@@ -197,13 +212,13 @@ async function toggleOther() {
   if (other.value) {
     chosenOther = false
     other.value = false
-    draft.value = ''
+    showText('')
     emit('update:modelValue', 0)
     await nextTick()
     // A parent that keeps its amount keeps it custom.
     if (props.modelValue > 0 && !matchesPreset(props.modelValue)) {
       other.value = true
-      draft.value = String(props.modelValue)
+      showText(String(props.modelValue))
     }
     return
   }
@@ -232,15 +247,12 @@ async function commit() {
   // Once per edit, even when Enter and the blur it causes both commit.
   edited = false
   const value = props.modelValue
-  // No amount to report, but the rules still say why typed text such as "-3" counts as none,
-  // also in a form that validates on blur.
-  if (value <= 0) {
-    await field.value?.validate()
-    return
-  }
+  // No amount to report. The rules say why typed text such as "-3" counts as none, when the
+  // form validates: on input as it changes, on blur through `focused`.
+  if (value <= 0) return
   // Show an amount the parent clamped or rounded, so the rules check the amount it holds.
   if (parse(draft.value) !== value) {
-    draft.value = String(value)
+    showText(String(value))
     await nextTick()
   }
   // A value that fails a rule is not an amount the user chose.
@@ -269,11 +281,12 @@ function leaveField() {
   // Show an amount the parent clamped or changed while the field had focus. A rejected value
   // (0) keeps its text, so its error stays next to what the user typed.
   if (props.modelValue > 0 && parse(draft.value) !== props.modelValue) {
-    draft.value = String(props.modelValue)
+    showText(String(props.modelValue))
   }
 }
 
 function onBlur() {
+  focused.value = false
   if (!pressingOption) return leaveField()
   // The press may still end off the segment (a drag away or a right-click), with no click.
   // The click comes after pointerup in the same task, so check once that task is done.
@@ -307,7 +320,7 @@ function onWheel(event: WheelEvent) {
     <div
       class="gs-amount-picker__options"
       role="group"
-      :aria-label="label ?? t('amount_picker_amount')"
+      :aria-label="label || t('amount_picker_amount')"
       :style="{ gridTemplateColumns: `repeat(${presets.length + 1}, minmax(0, 1fr))` }"
       @pointerdown="onOptionPointerDown"
       @pointercancel="onOptionPointerCancel"
@@ -355,6 +368,7 @@ function onWheel(event: WheelEvent) {
       :rules="inputRules"
       :error-messages="unreadable ? t('amount_picker_unreadable') : undefined"
       :disabled="disabled"
+      :focused="focused"
       hide-details="auto"
     >
       <template #default="{ messagesId, isValid }">
@@ -370,11 +384,12 @@ function onWheel(event: WheelEvent) {
             :max="max"
             :placeholder="inputPlaceholder"
             :disabled="disabled"
-            :aria-label="inputLabel ?? label ?? t('amount_picker_amount')"
+            :aria-label="inputLabel || label || t('amount_picker_amount')"
             :aria-invalid="isValid.value === false ? true : undefined"
             :aria-describedby="isValid.value === false ? messagesId.value : undefined"
             @input="onInput"
             @keydown.enter.prevent="commit"
+            @focus="focused = true"
             @blur="onBlur"
             @wheel="onWheel"
           />

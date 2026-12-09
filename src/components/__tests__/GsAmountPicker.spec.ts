@@ -484,6 +484,32 @@ describe('GsAmountPicker', () => {
       expect(selects(wrapper)).toEqual([])
     })
 
+    it('drops the unreadable-text message as soon as the field is cleared', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+      const input = field(wrapper)
+      // A valid amount first, so the rules run again when the unreadable text makes it 0.
+      await type(wrapper, '5')
+      await flushPromises()
+      const validity = { badInput: true }
+      Object.defineProperty(input.element, 'validity', { get: () => validity })
+      input.element.value = ''
+      await input.trigger('input')
+      await flushPromises()
+      expect(wrapper.text()).toContain('amount_picker_unreadable')
+
+      validity.badInput = false
+      await input.trigger('input')
+      await flushPromises()
+
+      expect(wrapper.text()).not.toContain('amount_picker_unreadable')
+      expect(field(wrapper).attributes('aria-invalid')).not.toBe('true')
+    })
+
+    it('names the field "Amount" when the label is empty', () => {
+      const wrapper = mountPicker({ modelValue: 3, label: '' })
+      expect(field(wrapper).attributes('aria-label')).toBe('amount_picker_amount')
+    })
+
     it('drops the unreadable-text message once a preset replaces the text', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
       const input = field(wrapper)
@@ -503,8 +529,10 @@ describe('GsAmountPicker', () => {
     })
 
     it('does not report an amount the user typed past while the rules ran', async () => {
-      let pass: () => void = () => {}
-      const slowRule = () => new Promise<boolean>((resolve) => (pass = () => resolve(true)))
+      // The field and Vuetify (on blur) may both be checking: let every pending check pass.
+      const pending: (() => void)[] = []
+      const pass = () => pending.splice(0).forEach((resolve) => resolve())
+      const slowRule = () => new Promise<boolean>((resolve) => pending.push(() => resolve(true)))
       const wrapper = mountPicker({ modelValue: 3, rules: [slowRule] })
 
       await type(wrapper, '15')
