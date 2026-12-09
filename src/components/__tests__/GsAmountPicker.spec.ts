@@ -281,6 +281,59 @@ describe('GsAmountPicker', () => {
 
       expect(field(wrapper).element.value).toBe('9')
     })
+
+    it('selects a preset that arrives later and matches the value', async () => {
+      const wrapper = mountPicker({ modelValue: 4, presets: [] })
+      expect(field(wrapper).exists()).toBe(true)
+
+      await wrapper.setProps({ presets })
+
+      expect(other(wrapper).attributes('aria-pressed')).toBe('false')
+      expect(buttons(wrapper)[2].attributes('aria-pressed')).toBe('true')
+    })
+
+    it('keeps rejected text when the parent passes equal presets in a new array', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+      await wrapper.setProps({
+        'onUpdate:model-value': (value: number) =>
+          wrapper.setProps({ modelValue: Number.isInteger(value) ? value : 0 }),
+      })
+      field(wrapper).element.focus()
+      await type(wrapper, '1.3')
+      await field(wrapper).trigger('blur')
+      field(wrapper).element.blur()
+
+      await wrapper.setProps({ presets: presets.map((preset) => ({ ...preset })) })
+
+      expect(field(wrapper).element.value).toBe('1.3')
+    })
+
+    it('keeps a custom amount the parent will not clear', async () => {
+      const wrapper = mountPicker({ modelValue: 7 })
+      await wrapper.setProps({ 'onUpdate:model-value': () => {} })
+
+      await other(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(other(wrapper).attributes('aria-pressed')).toBe('true')
+      expect(field(wrapper).element.value).toBe('7')
+    })
+
+    it('shows a result slot the parent adds later', async () => {
+      const Parent = defineComponent({
+        components: { GsAmountPicker },
+        setup: () => ({ withResult: ref(false), presets }),
+        template: `<GsAmountPicker :model-value="2" :presets="presets">
+          <template v-if="withResult" #result>picked</template>
+        </GsAmountPicker>`,
+      })
+      const wrapper = mount(Parent, { global: { plugins: [vuetify] } })
+      expect(wrapper.find('.gs-amount-picker__result').exists()).toBe(false)
+      ;(wrapper.vm as unknown as { withResult: boolean }).withResult = true
+      await nextTick()
+
+      expect(wrapper.find('.gs-amount-picker__result').text()).toBe('picked')
+    })
   })
 
   describe('typing', () => {
@@ -314,12 +367,63 @@ describe('GsAmountPicker', () => {
 
     it('keeps a typed value the parent rejected while the field has focus', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
+      await wrapper.setProps({
+        'onUpdate:model-value': (value: number) =>
+          wrapper.setProps({ modelValue: Number.isInteger(value) ? value : 0 }),
+      })
 
       field(wrapper).element.focus()
       await type(wrapper, '1.3')
-      await wrapper.setProps({ modelValue: 0 })
 
+      expect(wrapper.props('modelValue')).toBe(0)
       expect(field(wrapper).element.value).toBe('1.3')
+    })
+
+    it('shows an amount the parent reset on its own while the field has focus', async () => {
+      const wrapper = mountPicker({ modelValue: presets[1].value })
+      await other(wrapper).trigger('click')
+      await nextTick()
+
+      await wrapper.setProps({ modelValue: 0 })
+      await field(wrapper).trigger('blur')
+
+      expect(field(wrapper).element.value).toBe('')
+    })
+
+    it('reports a typed amount once a parent that writes later holds it', async () => {
+      let write: () => void = () => {}
+      const wrapper = mountPicker({ modelValue: 3 })
+      await wrapper.setProps({
+        'onUpdate:model-value': (value: number) => {
+          write = () => wrapper.setProps({ modelValue: value })
+        },
+      })
+
+      field(wrapper).element.focus()
+      await type(wrapper, '12')
+      await field(wrapper).trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      expect(selects(wrapper)).toEqual([])
+
+      await write()
+      await flushPromises()
+      expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 12 }]])
+    })
+
+    it('reports a typed amount when the press on a segment ends off it', async () => {
+      vi.useFakeTimers()
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      field(wrapper).element.focus()
+      await type(wrapper, '12')
+      await buttons(wrapper)[0].trigger('pointerdown')
+      await field(wrapper).trigger('blur')
+      window.dispatchEvent(new Event('pointerup'))
+      vi.runAllTimers()
+      vi.useRealTimers()
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 12 }]])
     })
 
     it('does not report an untyped amount after a preset was picked and Other reopened', async () => {
@@ -351,7 +455,7 @@ describe('GsAmountPicker', () => {
       expect(selects(wrapper)).toEqual([])
     })
 
-    it('does not report a typed amount the parent clamped, and shows the clamped one on blur', async () => {
+    it('reports the amount the parent clamped a typed one to, and shows it on blur', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
       await wrapper.setProps({
         'onUpdate:model-value': (value: number) =>
@@ -363,7 +467,7 @@ describe('GsAmountPicker', () => {
       await field(wrapper).trigger('blur')
       await flushPromises()
 
-      expect(selects(wrapper)).toEqual([])
+      expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 1000 }]])
       expect(field(wrapper).element.value).toBe('1000')
     })
 

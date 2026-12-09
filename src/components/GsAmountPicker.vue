@@ -56,7 +56,7 @@ const emit = defineEmits<{
   (e: 'select', payload: { source: 'preset' | 'custom'; value: number }): void
 }>()
 
-const slots = defineSlots<{
+defineSlots<{
   /** Follows the label of each preset, e.g. an icon. */
   option?(props: { preset: GsAmountPreset; selected: boolean }): unknown
   /** The row under the segments while an amount is picked. */
@@ -78,7 +78,9 @@ const other = ref(props.modelValue > 0 && !matchesPreset(props.modelValue))
 
 const otherText = computed(() => props.otherLabel ?? t.value('amount_picker_other'))
 const emptyContent = computed(() => props.emptyText ?? t.value('amount_picker_empty'))
-const showResult = computed(() => !other.value && props.modelValue > 0 && !!slots.result)
+// The result slot is checked in the template: `slots` is not reactive, so a computed would
+// keep a slot the parent added or removed later.
+const showResult = computed(() => !other.value && props.modelValue > 0)
 const showEmpty = computed(() => !other.value && props.modelValue <= 0)
 
 function isSelected(preset: GsAmountPreset) {
@@ -87,6 +89,7 @@ function isSelected(preset: GsAmountPreset) {
 
 function pickPreset(preset: GsAmountPreset) {
   if (props.disabled) return
+  optionChosen = true
   const toggleOff = isSelected(preset)
   other.value = false
   edited = false
@@ -113,30 +116,66 @@ const parsedDraft = computed(() => parse(draft.value))
 // A custom amount is chosen on Enter or when the field loses focus after an edit, not on each
 // arrow-key step (which fires a native change event), and is reported once per edit.
 let edited = false
-// True from a press on a segment while the field has focus until the blur it causes. Leaving
-// the field for a segment picks a preset or clears the amount, so the typed amount was not
-// chosen. Safari does not focus a clicked button, so the blur's relatedTarget cannot tell.
+// The field has sent an amount the parent has not answered yet.
+let awaitingWrite = false
+// A commit came before that answer, so the answer is reported when it lands.
+let pendingCommit = false
+// True from a press on a segment while the field has focus until that press ends. Leaving the
+// field for a segment picks a preset or clears the amount, so the typed amount was not chosen.
+// Safari does not focus a clicked button, so the blur's relatedTarget cannot tell.
 let pressingOption = false
+// A segment press ended in a click on a preset or on Other.
+let optionChosen = false
 
-watch([() => props.modelValue, () => props.presets], ([value]) => {
-  if (!other.value && value > 0 && !matchesPreset(value)) other.value = true
-  // A value the field does not show came from the parent (it changed, clamped or rejected the
-  // amount), so the typed text is no longer an edit to report.
-  if (parse(draft.value) !== value) edited = false
-  // While the user types, the field is theirs: a parent that rejects the typed value sets the
-  // amount to 0, and clearing the field then would erase what they are correcting.
-  if (other.value && document.activeElement === input.value) return
-  if (parse(draft.value) !== value) draft.value = value > 0 ? String(value) : ''
-})
+watch(
+  () => props.modelValue,
+  (value) => {
+    const answer = awaitingWrite
+    awaitingWrite = false
+    if (!other.value && value > 0 && !matchesPreset(value)) other.value = true
+    if (answer) {
+      if (pendingCommit) {
+        pendingCommit = false
+        void report(value)
+      }
+      // While the user types, the field is theirs: a parent that rejects the typed value sets
+      // the amount to 0, and clearing the field then would erase what they are correcting.
+      if (other.value && document.activeElement === input.value) return
+    } else {
+      // The parent changed the amount on its own, so the typed text is no longer an edit.
+      edited = false
+      pendingCommit = false
+    }
+    if (parse(draft.value) !== value) draft.value = value > 0 ? String(value) : ''
+  },
+)
+
+// Compared by value, so a parent that builds the presets on each render does not reset the field.
+watch(
+  () => props.presets.map((preset) => preset.value).join(','),
+  () => {
+    const value = props.modelValue
+    if (value <= 0 || document.activeElement === input.value) return
+    other.value = !matchesPreset(value)
+  },
+)
 
 async function toggleOther() {
   if (props.disabled) return
+  optionChosen = true
   // A second click clears the custom amount, as a second click on a preset clears it.
   edited = false
+  pendingCommit = false
   if (other.value) {
     other.value = false
     draft.value = ''
     emit('update:model-value', 0)
+    await nextTick()
+    // A parent that keeps its amount keeps it custom.
+    if (props.modelValue > 0 && !matchesPreset(props.modelValue)) {
+      other.value = true
+      draft.value = String(props.modelValue)
+    }
     return
   }
   other.value = true
@@ -150,17 +189,28 @@ function onInput(event: Event) {
   const raw = (event.target as HTMLInputElement).value
   draft.value = raw
   edited = true
+  pendingCommit = false
   // A negative amount is no amount; the field keeps it, and its rules say why.
-  emit('update:model-value', Math.max(parse(raw), 0))
+  const value = Math.max(parse(raw), 0)
+  awaitingWrite = value !== props.modelValue
+  emit('update:model-value', value)
 }
 
-async function commit() {
+function commit() {
   if (props.disabled || !edited) return
   // Once per edit, even when Enter and the blur it causes both commit.
   edited = false
-  const value = props.modelValue
-  // Only the amount the parent holds was chosen: not one it clamped, rejected or changed.
-  if (value <= 0 || parse(draft.value) !== value) return
+  // A parent that writes the amount later (debounced or awaited) has it reported then.
+  if (awaitingWrite) {
+    pendingCommit = true
+    return
+  }
+  // The amount the parent holds is the one chosen, also when it clamped or rounded the typed one.
+  void report(props.modelValue)
+}
+
+async function report(value: number) {
+  if (value <= 0) return
   // A value that fails a rule is not an amount the user chose.
   const errors = await field.value?.validate()
   if (errors?.length) return
@@ -169,19 +219,31 @@ async function commit() {
 
 function onOptionPointerDown() {
   pressingOption = document.activeElement === input.value
+  optionChosen = false
 }
 
-function onBlur() {
-  if (pressingOption) {
-    pressingOption = false
-    return
-  }
-  void commit()
+function leaveField() {
+  commit()
   // Show an amount the parent clamped or changed while the field had focus. A rejected value
   // (0) keeps its text, so its error stays next to what the user typed.
   if (props.modelValue > 0 && parse(draft.value) !== props.modelValue) {
     draft.value = String(props.modelValue)
   }
+}
+
+function onBlur() {
+  if (!pressingOption) return leaveField()
+  // The press may still end off the segment (a drag away or a right-click), with no click.
+  // The click comes after pointerup in the same task, so check once that task is done.
+  window.addEventListener(
+    'pointerup',
+    () =>
+      setTimeout(() => {
+        pressingOption = false
+        if (!optionChosen) leaveField()
+      }),
+    { once: true },
+  )
 }
 
 // A press that turned into a scroll never blurs the field.
@@ -237,7 +299,7 @@ function onWheel(event: WheelEvent) {
       </button>
     </div>
 
-    <div v-if="showResult" class="gs-amount-picker__result">
+    <div v-if="showResult && $slots.result" class="gs-amount-picker__result">
       <slot name="result" :value="modelValue" />
     </div>
     <div v-else-if="showEmpty" class="gs-amount-picker__empty">
