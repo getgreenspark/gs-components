@@ -110,16 +110,24 @@ const inputRules = computed(() => props.rules as InstanceType<typeof VInput>['ru
 
 const parsedDraft = computed(() => parse(draft.value))
 
-watch(
-  () => props.modelValue,
-  (value) => {
-    if (!other.value && value > 0 && !matchesPreset(value)) other.value = true
-    // While the user types, the field is theirs: a parent that rejects the typed value sets the
-    // amount to 0, and clearing the field then would erase what they are correcting.
-    if (other.value && document.activeElement === input.value) return
-    if (parse(draft.value) !== value) draft.value = value > 0 ? String(value) : ''
-  },
-)
+// A custom amount is chosen on Enter or when the field loses focus after an edit, not on each
+// arrow-key step (which fires a native change event), and is reported once per edit.
+let edited = false
+// True from a press on a segment while the field has focus until the blur it causes. Leaving
+// the field for a segment picks a preset or clears the amount, so the typed amount was not
+// chosen. Safari does not focus a clicked button, so the blur's relatedTarget cannot tell.
+let pressingOption = false
+
+watch([() => props.modelValue, () => props.presets], ([value]) => {
+  if (!other.value && value > 0 && !matchesPreset(value)) other.value = true
+  // A value the field does not show came from the parent (it changed, clamped or rejected the
+  // amount), so the typed text is no longer an edit to report.
+  if (parse(draft.value) !== value) edited = false
+  // While the user types, the field is theirs: a parent that rejects the typed value sets the
+  // amount to 0, and clearing the field then would erase what they are correcting.
+  if (other.value && document.activeElement === input.value) return
+  if (parse(draft.value) !== value) draft.value = value > 0 ? String(value) : ''
+})
 
 async function toggleOther() {
   if (props.disabled) return
@@ -146,22 +154,16 @@ function onInput(event: Event) {
   emit('update:model-value', Math.max(parse(raw), 0))
 }
 
-// A custom amount is chosen on Enter or when the field loses focus after an edit, not on each
-// arrow-key step (which fires a native change event), and is reported once per edit.
-let edited = false
-// True from a press on a segment while the field has focus until the blur it causes. Leaving
-// the field for a segment picks a preset or clears the amount, so the typed amount was not
-// chosen. Safari does not focus a clicked button, so the blur's relatedTarget cannot tell.
-let pressingOption = false
-
-async function commit(event: Event) {
+async function commit() {
   if (props.disabled || !edited) return
-  const value = parse((event.target as HTMLInputElement).value)
-  if (value <= 0) return
+  // Once per edit, even when Enter and the blur it causes both commit.
+  edited = false
+  const value = props.modelValue
+  // Only the amount the parent holds was chosen: not one it clamped, rejected or changed.
+  if (value <= 0 || parse(draft.value) !== value) return
   // A value that fails a rule is not an amount the user chose.
   const errors = await field.value?.validate()
   if (errors?.length) return
-  edited = false
   emit('select', { source: 'custom', value })
 }
 
@@ -169,12 +171,22 @@ function onOptionPointerDown() {
   pressingOption = document.activeElement === input.value
 }
 
-function onBlur(event: FocusEvent) {
+function onBlur() {
   if (pressingOption) {
     pressingOption = false
     return
   }
-  void commit(event)
+  void commit()
+  // Show an amount the parent clamped or changed while the field had focus. A rejected value
+  // (0) keeps its text, so its error stays next to what the user typed.
+  if (props.modelValue > 0 && parse(draft.value) !== props.modelValue) {
+    draft.value = String(props.modelValue)
+  }
+}
+
+// A press that turned into a scroll never blurs the field.
+function onOptionPointerCancel() {
+  pressingOption = false
 }
 
 // A scroll over the focused field would otherwise step its number.
@@ -195,6 +207,7 @@ function onWheel(event: WheelEvent) {
       :aria-label="label"
       :style="{ gridTemplateColumns: `repeat(${presets.length + 1}, minmax(0, 1fr))` }"
       @pointerdown="onOptionPointerDown"
+      @pointercancel="onOptionPointerCancel"
     >
       <button
         v-for="preset in presets"

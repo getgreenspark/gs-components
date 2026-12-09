@@ -21,13 +21,21 @@ const presets = [
   { value: 4, label: '4' },
 ]
 
+// Wired like v-model, so the picker sees its own updates come back as a parent would send them.
 function mountPicker(props: Record<string, unknown> = {}, slots: Record<string, string> = {}) {
-  return mount(GsAmountPicker, {
-    props: { modelValue: 0, presets, label: 'How many trees?', ...props },
+  const wrapper: ReturnType<typeof mount<typeof GsAmountPicker>> = mount(GsAmountPicker, {
+    props: {
+      modelValue: 0,
+      presets,
+      label: 'How many trees?',
+      'onUpdate:model-value': (value: number) => wrapper.setProps({ modelValue: value }),
+      ...props,
+    },
     slots,
     attachTo: document.body,
     global: { plugins: [vuetify] },
   })
+  return wrapper
 }
 
 const buttons = (wrapper: ReturnType<typeof mountPicker>) => wrapper.findAll('button')
@@ -241,6 +249,14 @@ describe('GsAmountPicker', () => {
       ])
     })
 
+    it('turns Other on when the presets change so the value matches none', async () => {
+      const wrapper = mountPicker({ modelValue: 2 })
+
+      await wrapper.setProps({ presets: [{ value: 5, label: '5' }] })
+
+      expect(buttons(wrapper)[1].attributes('aria-pressed')).toBe('true')
+    })
+
     it('turns Other on when the parent sets a value that matches no preset', async () => {
       const wrapper = mountPicker({ modelValue: 1 })
 
@@ -333,6 +349,59 @@ describe('GsAmountPicker', () => {
       await flushPromises()
 
       expect(selects(wrapper)).toEqual([])
+    })
+
+    it('does not report a typed amount the parent clamped, and shows the clamped one on blur', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+      await wrapper.setProps({
+        'onUpdate:model-value': (value: number) =>
+          wrapper.setProps({ modelValue: Math.min(value, 1000) }),
+      })
+
+      field(wrapper).element.focus()
+      await type(wrapper, '5000')
+      await field(wrapper).trigger('blur')
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([])
+      expect(field(wrapper).element.value).toBe('1000')
+    })
+
+    it('still reports a typed amount after a press on a segment turned into a scroll', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      field(wrapper).element.focus()
+      await type(wrapper, '12')
+      await buttons(wrapper)[0].trigger('pointerdown')
+      await buttons(wrapper)[0].trigger('pointercancel')
+      await field(wrapper).trigger('blur')
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 12 }]])
+    })
+
+    it('does not report an untyped amount after a failed commit and a parent change', async () => {
+      const wrapper = mountPicker({ modelValue: 3, rules: [(v: number) => v < 10 || 'Too many'] })
+
+      await type(wrapper, '12')
+      await field(wrapper).trigger('blur')
+      await flushPromises()
+      await wrapper.setProps({ modelValue: 7 })
+      await field(wrapper).trigger('blur')
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([])
+    })
+
+    it('reports once when Enter and the blur it causes both commit, with an async rule', async () => {
+      const wrapper = mountPicker({ modelValue: 3, rules: [async () => true] })
+
+      await type(wrapper, '12')
+      await field(wrapper).trigger('keydown', { key: 'Enter' })
+      await field(wrapper).trigger('blur')
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 12 }]])
     })
 
     it('stops Enter from submitting a surrounding form', async () => {
