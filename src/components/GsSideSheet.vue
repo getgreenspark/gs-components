@@ -55,7 +55,8 @@ defineSlots<{
   /** The body, the only part of the sheet that scrolls. */
   default?(): unknown
   /**
-   * Pinned to the bottom of the sheet, e.g. a row of buttons, laid out in a row aligned to the end. The footer is left out when the slot
+   * Pinned to the bottom of the sheet, e.g. a row of buttons, laid out in a row aligned to the end (give a single wrapper
+   * `flex: 1` to fill the width). The footer is left out when the slot
    * renders nothing, but a component always counts as content: put `v-if` on `<template #footer>`.
    */
   footer?(): unknown
@@ -278,6 +279,7 @@ onBeforeUnmount(() => nextTick(restoreFocus))
   min-height: 0;
   padding: 12px 24px 24px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .gs-side-sheet__footer {

@@ -43,7 +43,8 @@ declare const __VLS_export: __VLS_WithSlots<import('vue').DefineComponent<{
     /** The body, the only part of the sheet that scrolls. */
     default?(): unknown;
     /**
-     * Pinned to the bottom of the sheet, e.g. a row of buttons, laid out in a row aligned to the end. The footer is left out when the slot
+     * Pinned to the bottom of the sheet, e.g. a row of buttons, laid out in a row aligned to the end (give a single wrapper
+     * `flex: 1` to fill the width). The footer is left out when the slot
      * renders nothing, but a component always counts as content: put `v-if` on `<template #footer>`.
      */
     footer?(): unknown;
