@@ -53,6 +53,11 @@ function mountMenu(props: Record<string, unknown> = {}) {
   return wrapper
 }
 
+function clickOutside() {
+  for (const type of ['mousedown', 'click'])
+    document.body.dispatchEvent(new MouseEvent(type, { bubbles: true }))
+}
+
 async function open(wrapper: VueWrapper) {
   await wrapper.get('button').trigger('click')
   await settle()
@@ -128,6 +133,7 @@ describe('GsOverflowMenu', () => {
   it('emits select with the key, closes and returns focus to the button', async () => {
     const wrapper = mountMenu()
     await open(wrapper)
+    const focus = vi.spyOn(wrapper.get('button').element, 'focus')
 
     item('rename').click()
     await settle()
@@ -135,6 +141,47 @@ describe('GsOverflowMenu', () => {
     expect(wrapper.emitted('select')).toEqual([['rename']])
     expect(wrapper.get('button').attributes('aria-expanded')).toBe('false')
     expect(document.activeElement).toBe(wrapper.get('button').element)
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+  })
+
+  it('returns focus to the button, without scrolling, when Escape closes the menu', async () => {
+    const wrapper = mountMenu()
+    await open(wrapper)
+    const focus = vi.spyOn(wrapper.get('button').element, 'focus')
+
+    item('copy_id').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await settle()
+
+    expect(wrapper.get('button').attributes('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(wrapper.get('button').element)
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+  })
+
+  it('returns focus to the button when a click outside closes the menu while an item has focus', async () => {
+    const wrapper = mountMenu()
+    await open(wrapper)
+    const focus = vi.spyOn(wrapper.get('button').element, 'focus')
+
+    clickOutside()
+    await settle()
+
+    expect(wrapper.get('button').attributes('aria-expanded')).toBe('false')
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+  })
+
+  it('leaves focus alone when the click outside has already taken it out of the menu', async () => {
+    const wrapper = mountMenu()
+    await open(wrapper)
+    const focus = vi.spyOn(wrapper.get('button').element, 'focus')
+
+    // A click on blank space moves focus to the body before the menu closes.
+    item('copy_id').blur()
+    clickOutside()
+    await settle()
+
+    expect(wrapper.get('button').attributes('aria-expanded')).toBe('false')
+    expect(focus).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(document.body)
   })
 
   it('copies a copy item, confirms in place and stays open', async () => {
@@ -150,7 +197,9 @@ describe('GsOverflowMenu', () => {
     expect(item('copy_id').textContent).toContain('Copied')
     expect(item('copy_id').classList).toContain('gs-overflow-menu__item--copied')
     expect(wrapper.get('button').attributes('aria-expanded')).toBe('true')
+    // Announced once, by the status region: the focused item's name does not change.
     expect(document.body.querySelector('[role="status"]')?.textContent).toBe('Copied')
+    expect(item('copy_id').getAttribute('aria-label')).toBe('Copy integration ID int_a3f9')
   })
 
   it('puts the label back after the confirmation', async () => {
@@ -178,6 +227,8 @@ describe('GsOverflowMenu', () => {
     expect(wrapper.emitted('copied')).toBeUndefined()
     expect(wrapper.emitted('copy-error')?.[0]?.[0]).toBe('copy_id')
     expect(item('copy_id').textContent).toContain('Copy failed')
+    expect(document.body.querySelector('[role="status"]')?.textContent).toBe('Copy failed')
+    expect(item('copy_id').getAttribute('aria-label')).toBe('Copy integration ID int_a3f9')
   })
 
   it('acts on the focused item on Enter, as a click does', async () => {

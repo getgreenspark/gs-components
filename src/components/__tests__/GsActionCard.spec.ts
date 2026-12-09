@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { compileStyleAsync, parse } from '@vue/compiler-sfc'
 
 import GsActionCard from '../GsActionCard.vue'
 
@@ -62,5 +65,30 @@ describe('GsActionCard', () => {
         'gs-action-card--selected',
       ]),
     )
+  })
+
+  it('keeps the disabled border on a disabled danger tile', async () => {
+    // Vitest does not load a component's styles, and jsdom does not match `:not(:hover)`, so the spec
+    // checks the compiled rules: the red danger border must not apply to a disabled card.
+    const path = resolve(__dirname, '../GsActionCard.vue')
+    const { descriptor } = parse(readFileSync(path, 'utf8'))
+    const { code, errors } = await compileStyleAsync({
+      source: descriptor.styles[0]!.content,
+      filename: path,
+      id: 'gs-action-card',
+      preprocessLang: 'scss',
+    })
+    expect(errors).toEqual([])
+    const style = document.head.appendChild(document.createElement('style'))
+    style.textContent = code
+    const dangerRules = Array.from(style.sheet!.cssRules)
+      .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
+      .filter((rule) => rule.selectorText.includes('gs-action-card--danger'))
+
+    expect(dangerRules.length).toBeGreaterThan(0)
+    for (const rule of dangerRules) {
+      expect(rule.selectorText).toContain(':not(.gs-action-card--disabled)')
+    }
+    style.remove()
   })
 })

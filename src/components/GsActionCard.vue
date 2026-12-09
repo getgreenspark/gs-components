@@ -142,7 +142,8 @@ const handleKeyup = (event: KeyboardEvent) => {
   }
 }
 
-.gs-action-card--danger:not(:hover) {
+// A disabled card keeps its disabled look.
+.gs-action-card--danger:not(:hover):not(.gs-action-card--disabled) {
   border-color: rgb(229 112 102 / 50%);
 }
 </style>

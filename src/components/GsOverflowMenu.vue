@@ -46,7 +46,8 @@ const attrs = useAttrs()
 const isOpen = ref(false)
 // Vuetify puts its own ref on the button in the activator slot, so the button is read from the menu.
 const menu = ref<{ activatorEl?: HTMLElement } | null>(null)
-const focusButton = (): void => menu.value?.activatorEl?.focus()
+// Without scrolling: the button may be out of view when the menu closes.
+const focusButton = (): void => menu.value?.activatorEl?.focus({ preventScroll: true })
 const panel = ref<HTMLElement | null>(null)
 const copyStates = ref<Record<string, CopyState>>({})
 // The last copy result, for screen readers.
@@ -85,8 +86,10 @@ function onToggle(open: boolean): void {
     void nextTick(() => menuItems()[0]?.focus())
     return
   }
-  // Closed from inside (Escape, a click outside while an item had focus): focus goes back to the button.
-  if (focusIsLost()) focusButton()
+  // Closed from inside (Escape, Tab, a click outside while an item had focus): focus goes back to the
+  // button. A click outside that already took focus out of the menu leaves it there.
+  const focused = document.activeElement
+  if (focused && panel.value?.contains(focused)) focusButton()
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -176,6 +179,10 @@ const itemLabel = (item: OverflowMenuItem): string => {
   return item.label
 }
 
+// The name stays the label while the text shows a copy result: the status region announces the result.
+const itemName = (item: OverflowMenuItem): string =>
+  item.description ? `${item.label} ${item.description}` : item.label
+
 const itemIcon = (item: OverflowMenuItem): string | undefined => {
   const state = copyStates.value[item.key]
   if (state === 'copied') return 'mdi-check'
@@ -223,6 +230,7 @@ onBeforeUnmount(() => {
           role="menuitem"
           tabindex="-1"
           :data-key="item.key"
+          :aria-label="itemName(item)"
           :class="[
             'gs-overflow-menu__item',
             {
@@ -373,7 +381,7 @@ onBeforeUnmount(() => {
   background: var(--gray-light-ED);
 }
 
-// Announces a copy result to screen readers; the item's name changes too.
+// Announces a copy result to screen readers; the item's name does not change.
 .gs-overflow-menu__status {
   position: absolute;
   width: 1px;
