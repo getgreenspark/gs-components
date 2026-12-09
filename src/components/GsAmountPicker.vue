@@ -73,7 +73,7 @@ const { t } = useTranslate()
 
 const matchesPreset = (value: number) => props.presets.some((preset) => preset.value === value)
 
-// Once on, "Other" stays on, so a typed value that equals a preset never switches the segment.
+// A typed value that equals a preset never switches to that preset; only a click on Other turns it off.
 const other = ref(props.modelValue > 0 && !matchesPreset(props.modelValue))
 
 const otherText = computed(() => props.otherLabel ?? t.value('amount_picker_other'))
@@ -86,6 +86,7 @@ function isSelected(preset: GsAmountPreset) {
 }
 
 function pickPreset(preset: GsAmountPreset) {
+  pressingOption = false
   if (props.disabled) return
   const toggleOff = isSelected(preset)
   other.value = false
@@ -118,6 +119,7 @@ watch(
 )
 
 async function toggleOther() {
+  pressingOption = false
   if (props.disabled) return
   // A second click clears the custom amount, as a second click on a preset clears it.
   if (other.value) {
@@ -136,19 +138,39 @@ function onInput(event: Event) {
   if (props.disabled) return
   const raw = (event.target as HTMLInputElement).value
   draft.value = raw
+  reported = 0
   const value = parse(raw)
   if (value < 0) return
   emit('update:model-value', value)
 }
 
-// The native change event fires on blur or Enter, so a custom amount is reported once.
-async function onChange(event: Event) {
+// A custom amount is chosen on Enter or when the field loses focus, not on each arrow-key step
+// (which fires a native change event). It is reported once until the user types again.
+let reported = 0
+// True while a pointer is down on a segment. Leaving the field for a segment picks a preset or
+// clears the amount, so the typed amount was not chosen. Safari does not focus a clicked
+// button, so the blur's relatedTarget cannot tell.
+let pressingOption = false
+
+async function commit(event: Event) {
   if (props.disabled) return
   const value = parse((event.target as HTMLInputElement).value)
-  if (value <= 0) return
+  if (value <= 0 || value === reported) return
   // A value that fails a rule is not an amount the user chose.
   const errors = await field.value?.validate()
-  if (!errors?.length) emit('select', { source: 'custom', value })
+  if (errors?.length) return
+  reported = value
+  emit('select', { source: 'custom', value })
+}
+
+function onOptionPointerDown() {
+  pressingOption = true
+}
+
+function onBlur(event: FocusEvent) {
+  const leftForOption = pressingOption
+  pressingOption = false
+  if (!leftForOption) void commit(event)
 }
 
 // A scroll over the focused field would otherwise step its number.
@@ -168,6 +190,7 @@ function onWheel(event: WheelEvent) {
       role="group"
       :aria-label="label"
       :style="{ gridTemplateColumns: `repeat(${presets.length + 1}, minmax(0, 1fr))` }"
+      @pointerdown="onOptionPointerDown"
     >
       <button
         v-for="preset in presets"
@@ -230,7 +253,8 @@ function onWheel(event: WheelEvent) {
             :aria-invalid="isValid.value === false ? true : undefined"
             :aria-describedby="isValid.value === false ? messagesId.value : undefined"
             @input="onInput"
-            @change="onChange"
+            @keydown.enter="commit"
+            @blur="onBlur"
             @wheel="onWheel"
           />
           <span v-if="unitLabel" class="gs-amount-picker__unit">{{ unitLabel }}</span>

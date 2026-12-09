@@ -33,7 +33,7 @@ function mountPicker(props: Record<string, unknown> = {}, slots: Record<string, 
 const buttons = (wrapper: ReturnType<typeof mountPicker>) => wrapper.findAll('button')
 const other = (wrapper: ReturnType<typeof mountPicker>) => buttons(wrapper)[presets.length]
 const field = (wrapper: ReturnType<typeof mountPicker>) => wrapper.find<HTMLInputElement>('input')
-// setValue also fires `change`, which only a committed edit does, so the input is typed by hand.
+// setValue also fires `change`, so the input is typed by hand.
 async function type(wrapper: ReturnType<typeof mountPicker>, value: string) {
   const input = field(wrapper)
   input.element.value = value
@@ -302,21 +302,68 @@ describe('GsAmountPicker', () => {
       expect(selects(wrapper)).toEqual([])
     })
 
-    it('reports a custom selection once per committed change', async () => {
+    it('reports a custom selection when the field loses focus', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
 
       await type(wrapper, '12')
-      await field(wrapper).trigger('change')
+      await field(wrapper).trigger('blur')
       await flushPromises()
 
       expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 12 }]])
+    })
+
+    it('reports a custom selection on Enter, once until the user types again', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '12')
+      await field(wrapper).trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      await field(wrapper).trigger('blur')
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 12 }]])
+    })
+
+    it('does not report the native change of an arrow-key step', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '4')
+      await field(wrapper).trigger('change')
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([])
+    })
+
+    it('does not report a typed amount when the field is left by clicking Other to clear it', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '7')
+      await other(wrapper).trigger('pointerdown')
+      await field(wrapper).trigger('blur')
+      await other(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([])
+      expect(updates(wrapper).at(-1)).toEqual([0])
+    })
+
+    it('reports only the preset when the field is left by clicking a preset', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '7')
+      await buttons(wrapper)[0].trigger('pointerdown')
+      await field(wrapper).trigger('blur')
+      await buttons(wrapper)[0].trigger('click')
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([[{ source: 'preset', value: presets[0].value }]])
     })
 
     it('does not report a committed value of 0', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
 
       await type(wrapper, '')
-      await field(wrapper).trigger('change')
+      await field(wrapper).trigger('blur')
       await flushPromises()
 
       expect(selects(wrapper)).toEqual([])
@@ -446,7 +493,7 @@ describe('GsAmountPicker', () => {
       const wrapper = mountPicker({ modelValue: 3, rules: [tooBig] })
 
       await type(wrapper, '11')
-      await field(wrapper).trigger('change')
+      await field(wrapper).trigger('blur')
       await flushPromises()
 
       expect(selects(wrapper)).toEqual([])
@@ -456,7 +503,7 @@ describe('GsAmountPicker', () => {
       const wrapper = mountPicker({ modelValue: 3, rules: [tooBig] })
 
       await type(wrapper, '5')
-      await field(wrapper).trigger('change')
+      await field(wrapper).trigger('blur')
       await flushPromises()
 
       expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 5 }]])
@@ -532,7 +579,7 @@ describe('GsAmountPicker', () => {
       await buttons(wrapper)[0].trigger('click')
       await other(wrapper).trigger('click')
       await type(wrapper, '9')
-      await field(wrapper).trigger('change')
+      await field(wrapper).trigger('blur')
 
       expect(wrapper.emitted()).not.toHaveProperty('update:model-value')
       expect(wrapper.emitted()).not.toHaveProperty('select')
