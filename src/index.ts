@@ -9,6 +9,8 @@ import GsCodeBlock from './components/GsCodeBlock.vue'
 import GsColorPicker, { type GsColorMode } from './components/GsColorPicker.vue'
 import GsAmountPicker, { type GsAmountPreset } from './components/GsAmountPicker.vue'
 import GsMediaCard from './components/GsMediaCard.vue'
+import GsSideSheet from './components/GsSideSheet.vue'
+import GsEmptyState from './components/GsEmptyState.vue'
 import GsFilter, { type GsFilterCategory } from './components/GsFilter.vue'
 import GsTabs, { type TabItem } from './components/GsTabs.vue'
 import GsTag from './components/GsTag.vue'
@@ -26,6 +28,7 @@ import GsSimpleTable from './components/GsSimpleTable.vue'
 import type { SimpleTableColumn, SimpleTableItem } from './helpers/interfaces'
 import GsLayoutCard from './components/GsLayoutCard.vue'
 import type {
+  GsEmptyStateTitleTag,
   GsLayoutCardContentGap,
   GsLayoutCardPadding,
   GsLayoutCardTitleSize,
@@ -45,6 +48,8 @@ declare module 'vue' {
     GsFilter: (typeof import('./components/GsFilter.vue'))['default']
     GsMediaCard: (typeof import('./components/GsMediaCard.vue'))['default']
     GsAmountPicker: (typeof import('./components/GsAmountPicker.vue'))['default']
+    GsSideSheet: (typeof import('./components/GsSideSheet.vue'))['default']
+    GsEmptyState: (typeof import('./components/GsEmptyState.vue'))['default']
     GsTabs: (typeof import('./components/GsTabs.vue'))['default']
     GsTag: (typeof import('./components/GsTag.vue'))['default']
     // GsSelect passes every prop, event and slot through to v-select, so it is typed as one.
@@ -70,6 +75,9 @@ export {
   GsMediaCard,
   GsAmountPicker,
   type GsAmountPreset,
+  GsSideSheet,
+  GsEmptyState,
+  type GsEmptyStateTitleTag,
   GsCopyButton,
   GsCodeBlock,
   GsColorPicker,
@@ -104,6 +112,8 @@ const components = {
   GsFilter,
   GsMediaCard,
   GsAmountPicker,
+  GsSideSheet,
+  GsEmptyState,
   GsCopyButton,
   GsCodeBlock,
   GsColorPicker,

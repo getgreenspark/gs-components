@@ -5,7 +5,14 @@ defineOptions({
   name: 'GsTag',
 })
 
-type Color = 'beige' | 'black' | 'pastel-green' | 'grey' | 'emerald-green' | 'soft-green'
+type Color =
+  | 'beige'
+  | 'black'
+  | 'pastel-green'
+  | 'grey'
+  | 'emerald-green'
+  | 'soft-green'
+  | 'soft-red'
 
 interface Props {
   label: string
@@ -24,7 +31,14 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const textColor = computed(() => {
-  return props.backgroundColor === 'black' ? 'var(--ui-white)' : 'var(--ui-black)'
+  switch (props.backgroundColor) {
+    case 'black':
+      return 'var(--ui-white)'
+    case 'soft-red':
+      return '#b3261e'
+    default:
+      return 'var(--ui-black)'
+  }
 })
 
 const iconColor = computed(() => {
@@ -34,6 +48,8 @@ const iconColor = computed(() => {
     case 'grey':
     case 'soft-green':
       return 'var(--ui-black)'
+    case 'soft-red':
+      return '#b3261e'
     default:
       return 'var(--ui-green)'
   }
@@ -50,6 +66,8 @@ const computedBackgroundColor = computed(() => {
       return 'var(--ui-emerald-green)'
     case 'soft-green':
       return 'var(--ui-green-soft)'
+    case 'soft-red':
+      return 'var(--ui-red-soft)'
     default:
       return 'var(--project-pastel-green)'
   }

@@ -1,7 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import GsTag from '@/components/GsTag.vue'
 
-const colorOptions = ['beige', 'black', 'pastel-green', 'grey', 'emerald-green', 'soft-green']
+const colorOptions = [
+  'beige',
+  'black',
+  'pastel-green',
+  'grey',
+  'emerald-green',
+  'soft-green',
+  'soft-red',
+]
 
 const meta: Meta<typeof GsTag> = {
   title: 'Components/Tags',
@@ -81,6 +89,15 @@ export const SoftGreenPill: Story = {
     label: 'American Forests',
     backgroundColor: 'soft-green',
     icon: 'mdi-heart-outline',
+    pill: true,
+  },
+}
+
+export const SoftRedPill: Story = {
+  args: {
+    label: 'Re-authenticate',
+    backgroundColor: 'soft-red',
+    icon: 'mdi-alert-circle-outline',
     pill: true,
   },
 }

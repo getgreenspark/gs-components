@@ -18,3 +18,5 @@ export type GsLayoutCardTitleTag = 'h2' | 'h3'
 export type GsLayoutCardTitleSize = 'sm' | 'lg'
 export type GsLayoutCardContentGap = 'sm' | 'md'
 export type GsLayoutCardPadding = 'default' | 'compact' | 'spacious'
+
+export type GsEmptyStateTitleTag = 'h2' | 'h3' | 'h4'

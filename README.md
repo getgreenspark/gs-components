@@ -49,16 +49,18 @@ import { GsButton } from '@getgreenspark/gs-components'
 
 ## Components
 
-| Component        | Description                                            |
-| ---------------- | ------------------------------------------------------ |
-| `GsButton`       | A customizable button component                        |
-| `GsCopyButton`   | Copies text to the clipboard and confirms with a check |
-| `GsCodeBlock`    | Read-only code snippet with a title and a copy button  |
-| `GsColorPicker`  | Colour field that opens a picker menu, with `v-model`  |
-| `GsSelect`       | Compact 40px select for filter rows (wraps v-select)   |
-| `GsFilter`       | Segmented filter bar with icons and variants           |
-| `GsMediaCard`    | Card with an image band, title, body and footer slots  |
-| `GsAmountPicker` | Segmented preset amounts with an "Other" number field  |
+| Component        | Description                                                   |
+| ---------------- | ------------------------------------------------------------- |
+| `GsButton`       | A customizable button component                               |
+| `GsCopyButton`   | Copies text to the clipboard and confirms with a check        |
+| `GsCodeBlock`    | Read-only code snippet with a title and a copy button         |
+| `GsColorPicker`  | Colour field that opens a picker menu, with `v-model`         |
+| `GsSelect`       | Compact 40px select for filter rows (wraps v-select)          |
+| `GsFilter`       | Segmented filter bar with icons and variants                  |
+| `GsMediaCard`    | Card with an image band, title, body and footer slots         |
+| `GsAmountPicker` | Segmented preset amounts with an "Other" number field         |
+| `GsSideSheet`    | Right-hand modal panel with a scrim, focus trap and `v-model` |
+| `GsEmptyState`   | Centred title, text and actions for a list with nothing in it |
 
 More components and documentation coming soon.
 

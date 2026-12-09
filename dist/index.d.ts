@@ -5,6 +5,8 @@ import { default as GsCodeBlock } from './components/GsCodeBlock.vue';
 import { default as GsColorPicker, GsColorMode } from './components/GsColorPicker.vue';
 import { default as GsAmountPicker, GsAmountPreset } from './components/GsAmountPicker.vue';
 import { default as GsMediaCard } from './components/GsMediaCard.vue';
+import { default as GsSideSheet } from './components/GsSideSheet.vue';
+import { default as GsEmptyState } from './components/GsEmptyState.vue';
 import { default as GsFilter, GsFilterCategory } from './components/GsFilter.vue';
 import { default as GsTabs, TabItem } from './components/GsTabs.vue';
 import { default as GsTag } from './components/GsTag.vue';
@@ -18,7 +20,7 @@ import { default as GsActionCard } from './components/GsActionCard.vue';
 import { default as GsTooltip } from './components/GsTooltip.vue';
 import { default as GsPresetInput } from './components/GsPresetInput.vue';
 import { default as GsSimpleTable } from './components/GsSimpleTable.vue';
-import { SimpleTableColumn, SimpleTableItem, GsLayoutCardContentGap, GsLayoutCardPadding, GsLayoutCardTitleSize, GsLayoutCardTitleTag, GsLayoutCardVariant } from './helpers/interfaces';
+import { SimpleTableColumn, SimpleTableItem, GsEmptyStateTitleTag, GsLayoutCardContentGap, GsLayoutCardPadding, GsLayoutCardTitleSize, GsLayoutCardTitleTag, GsLayoutCardVariant } from './helpers/interfaces';
 import { default as GsLayoutCard } from './components/GsLayoutCard.vue';
 declare module 'vue' {
     interface GlobalComponents {
@@ -30,6 +32,8 @@ declare module 'vue' {
         GsFilter: (typeof import('./components/GsFilter.vue'))['default'];
         GsMediaCard: (typeof import('./components/GsMediaCard.vue'))['default'];
         GsAmountPicker: (typeof import('./components/GsAmountPicker.vue'))['default'];
+        GsSideSheet: (typeof import('./components/GsSideSheet.vue'))['default'];
+        GsEmptyState: (typeof import('./components/GsEmptyState.vue'))['default'];
         GsTabs: (typeof import('./components/GsTabs.vue'))['default'];
         GsTag: (typeof import('./components/GsTag.vue'))['default'];
         GsSelect: (typeof import('vuetify/components'))['VSelect'];
@@ -45,7 +49,7 @@ declare module 'vue' {
         GsLayoutCard: (typeof import('./components/GsLayoutCard.vue'))['default'];
     }
 }
-export { GsButton, GsAlertBar, GsFilter, type GsFilterCategory, GsMediaCard, GsAmountPicker, type GsAmountPreset, GsCopyButton, GsCodeBlock, GsColorPicker, type GsColorMode, GsTabs, type TabItem, GsTag, GsSelect, GsDivider, GsInput, GsDateInput, RulesMixin, GsActionButton, type ActionButtonItem, GsActionCard, GsTooltip, GsPresetInput, GsSimpleTable, type SimpleTableColumn, type SimpleTableItem, GsLayoutCard, type GsLayoutCardVariant, type GsLayoutCardTitleTag, type GsLayoutCardTitleSize, type GsLayoutCardContentGap, type GsLayoutCardPadding, };
+export { GsButton, GsAlertBar, GsFilter, type GsFilterCategory, GsMediaCard, GsAmountPicker, type GsAmountPreset, GsSideSheet, GsEmptyState, type GsEmptyStateTitleTag, GsCopyButton, GsCodeBlock, GsColorPicker, type GsColorMode, GsTabs, type TabItem, GsTag, GsSelect, GsDivider, GsInput, GsDateInput, RulesMixin, GsActionButton, type ActionButtonItem, GsActionCard, GsTooltip, GsPresetInput, GsSimpleTable, type SimpleTableColumn, type SimpleTableItem, GsLayoutCard, type GsLayoutCardVariant, type GsLayoutCardTitleTag, type GsLayoutCardTitleSize, type GsLayoutCardContentGap, type GsLayoutCardPadding, };
 declare const GsComponents: {
     install(app: {
         component: (name: string, component: unknown) => unknown;

@@ -1,4 +1,4 @@
-type Color = 'beige' | 'black' | 'pastel-green' | 'grey' | 'emerald-green' | 'soft-green';
+type Color = 'beige' | 'black' | 'pastel-green' | 'grey' | 'emerald-green' | 'soft-green' | 'soft-red';
 interface Props {
     label: string;
     backgroundColor?: Color;
