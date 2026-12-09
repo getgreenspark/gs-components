@@ -5,12 +5,6 @@ import { mount } from '@vue/test-utils'
 import GsLayoutCard from '../GsLayoutCard.vue'
 
 describe('GsLayoutCard', () => {
-  it('draws the soft variant', () => {
-    const wrapper = mount(GsLayoutCard, { props: { title: 'Your integrations', variant: 'soft' } })
-
-    expect(wrapper.classes()).toContain('gs-layout-card--soft')
-  })
-
   it('puts the actions slot in the header, beside the title', () => {
     const wrapper = mount(GsLayoutCard, {
       props: { title: 'Your integrations' },

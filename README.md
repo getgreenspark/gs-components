@@ -86,7 +86,7 @@ Known limits of `GsSideSheet`:
 
 `GsListItem` holds no logic: an `icon` in a soft green circle (or the `leading` slot), the `title` (or the `title` slot), a `tag` slot beside it, meta lines in the default slot, and a `trailing` slot for pills, switches and a menu. The root is `position: relative` and the trailing slot sits above it, so a button in the `title` slot can stretch its click area over the row with `::after`. `interactive` turns the border green on hover.
 
-`GsActionCard` is a `role="button"` card that is in the tab order and acts on Enter and Space. `variant="tile"` draws a white tile with 16px corners whose border alone turns green on hover; `tone="danger"` draws its border red.
+`GsActionCard` is a `role="button"` card that is in the tab order and acts on Enter and Space. `variant="tile"` draws an off-white tile with the app's 8px corners whose border alone turns green on hover; `tone="danger"` draws its border red.
 
 More components and documentation coming soon.
 

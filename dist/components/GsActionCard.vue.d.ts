@@ -6,7 +6,7 @@ interface Props {
     fullWidth?: boolean;
     ariaLabel?: string;
     selected?: boolean;
-    /** `outlined`: a 2px grey border, 8px corners, green text on hover. `tile`: a white tile with 16px corners. */
+    /** `outlined`: a 2px grey border, 8px corners, green text on hover. `tile`: an off-white tile with the app's 8px corners that keeps its text colour on hover. */
     variant?: 'outlined' | 'tile';
     /** `danger` draws the border red, e.g. for something that needs the user's attention. */
     tone?: 'default' | 'danger';

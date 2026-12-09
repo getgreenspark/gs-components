@@ -13,8 +13,7 @@ export interface SimpleTableItem {
   key: string
 }
 
-/** `soft`: a white panel with 16px corners and a soft, wide shadow, the page panel of the redesigned pages. */
-export type GsLayoutCardVariant = 'card' | 'elevated' | 'flat' | 'soft'
+export type GsLayoutCardVariant = 'card' | 'elevated' | 'flat'
 export type GsLayoutCardTitleTag = 'h2' | 'h3'
 export type GsLayoutCardTitleSize = 'sm' | 'lg'
 export type GsLayoutCardContentGap = 'sm' | 'md'

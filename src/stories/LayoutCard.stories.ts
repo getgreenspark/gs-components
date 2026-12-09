@@ -23,7 +23,7 @@ const meta: Meta<typeof GsLayoutCard> = {
     description: { control: 'text' },
     titleTag: { control: 'select', options: ['h2', 'h3'] },
     titleSize: { control: 'select', options: ['sm', 'lg'] },
-    variant: { control: 'select', options: ['card', 'elevated', 'flat', 'soft'] },
+    variant: { control: 'select', options: ['card', 'elevated', 'flat'] },
     padding: { control: 'select', options: ['default', 'compact', 'spacious'] },
     flushOnMobile: { control: 'boolean' },
     stretch: { control: 'boolean' },

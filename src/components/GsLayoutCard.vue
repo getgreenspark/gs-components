@@ -143,12 +143,6 @@ const sectionAttrs = computed(() => {
     box-shadow: none;
   }
 
-  &--soft {
-    border-radius: 16px;
-    box-shadow: 0 6px 24px rgb(26 37 46 / 6%);
-    background: var(--gray-light-FF);
-  }
-
   &--flush-mobile {
     @media only screen and (max-width: 599px) {
       padding: 0;
