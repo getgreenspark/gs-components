@@ -300,6 +300,29 @@ describe('GsSideSheet', () => {
     expect(warn).toHaveBeenCalledTimes(1)
   })
 
+  it('stacks sheets by open order, whatever their order in the page', async () => {
+    const declaredFirst = mountSheet({ modelValue: false })
+    const declaredSecond = mountSheet({ modelValue: false })
+    // The sheet declared last opens first, the other opens from it.
+    await declaredSecond.setProps({ modelValue: true })
+    await declaredFirst.setProps({ modelValue: true })
+
+    const [firstPanel, secondPanel] = Array.from(
+      document.body.querySelectorAll<HTMLElement>('[role="dialog"]'),
+    )
+    const [firstScrim, secondScrim] = Array.from(
+      document.body.querySelectorAll<HTMLElement>('.gs-side-sheet__scrim'),
+    )
+    const z = (el: HTMLElement | undefined) => Number(el!.style.zIndex)
+
+    // The sheet opened second is `firstPanel`: its scrim and panel cover the other sheet's panel.
+    expect(z(firstScrim)).toBeGreaterThan(z(secondPanel))
+    expect(z(firstPanel)).toBeGreaterThan(z(firstScrim))
+    expect(z(secondScrim)).toBeLessThan(z(secondPanel))
+    // Vuetify overlays opened from a sheet render above every sheet.
+    expect(z(firstPanel)).toBeLessThan(2000)
+  })
+
   describe('focus', () => {
     it('moves into the sheet on open and returns to the opener on close', async () => {
       const opener = document.createElement('button')
@@ -449,6 +472,44 @@ describe('GsSideSheet', () => {
       expect(document.activeElement).toBe(close)
     })
 
+    it('returns focus to the activator of a menu the sheet was opened from', async () => {
+      const activator = document.createElement('button')
+      activator.setAttribute('aria-haspopup', 'menu')
+      activator.setAttribute('aria-expanded', 'true')
+      activator.setAttribute('aria-controls', 'v-menu-1')
+      const menu = document.createElement('div')
+      menu.id = 'v-menu-1'
+      menu.className = 'v-overlay v-menu'
+      const item = document.createElement('button')
+      menu.appendChild(item)
+      document.body.append(activator, menu)
+      item.focus()
+
+      const wrapper = mountSheet({ modelValue: false })
+      await wrapper.setProps({ modelValue: true })
+      await nextTick()
+      menu.remove()
+      await wrapper.setProps({ modelValue: false })
+
+      expect(document.activeElement).toBe(activator)
+    })
+
+    it('leaves Escape to a dialog opened after the sheet, such as one still entering', async () => {
+      const wrapper = mountSheet({}, { default: '<button class="row">Open</button>' })
+      await nextTick()
+      const entering = document.createElement('div')
+      entering.className = 'v-overlay v-overlay--active v-dialog'
+
+      dialog()!.querySelector<HTMLElement>('.row')!.focus()
+      document.body.appendChild(entering)
+      press('Escape')
+      expect(wrapper.emitted('close')).toBeUndefined()
+
+      entering.remove()
+      press('Escape')
+      expect(wrapper.emitted('close')).toHaveLength(1)
+    })
+
     it('brings focus back to the panel when it lands outside the sheet', async () => {
       mountSheet({}, { default: '<button class="row">Row</button>' })
       const outside = document.createElement('button')
@@ -500,6 +561,22 @@ describe('GsSideSheet', () => {
       await lower.setProps({ modelValue: false })
       expect(document.activeElement).toBe(upperDialog)
       expect(document.activeElement).not.toBe(button)
+    })
+
+    it('treats a radio group with nothing checked as one tab stop', async () => {
+      mountSheet(
+        {},
+        {
+          default: `<input type="radio" name="g" class="r1" /><input type="radio" name="g" />
+            <input type="radio" name="g" />`,
+        },
+      )
+      await nextTick()
+      const close = dialog()!.querySelector<HTMLElement>('.gs-side-sheet__close')!
+
+      dialog()!.querySelector<HTMLElement>('.r1')!.focus()
+      press('Tab')
+      expect(document.activeElement).toBe(close)
     })
 
     it('does not let a sheet without controls lose focus', async () => {

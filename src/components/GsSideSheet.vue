@@ -1,10 +1,22 @@
 <script lang="ts">
+import { shallowReactive } from 'vue'
+
+// Lib mode leaves this expression to the consumer's bundler, which replaces it (as Vue's own dev checks are).
+declare const process: { env: { NODE_ENV?: string } }
+// A script-tag load of the UMD bundle has no bundler and no `process`: then there are no dev checks.
+let isDev = false
+try {
+  isDev = process.env.NODE_ENV !== 'production'
+} catch {
+  isDev = false
+}
+
 // Sheets can stack, and close in any order, so one lock is shared by all of them: the first sheet
 // saves the page's inline styles and scroll position, and the last one to close restores them.
 let lockCount = 0
 let restorePage: (() => void) | undefined
 // The open sheets, the last one on top. Only that one keeps keyboard focus inside itself.
-const openSheets: object[] = []
+const openSheets = shallowReactive<object[]>([])
 // The dev warning about a dialog under the sheet is shown once.
 let warnedAboutDialog = false
 
@@ -106,6 +118,11 @@ defineSlots<{
 
 const FOCUSABLE =
   'a[href], button, input:not([type="hidden"]), select, textarea, summary, iframe, audio[controls], video[controls], [contenteditable="true"], [tabindex]'
+// The sheets stack by open order from this z-index, two layers each (scrim, panel). Vuetify overlays
+// start at 2000, so a menu or dialog opened from a sheet stays above every sheet.
+const BASE_Z_INDEX = 1100
+// Dialogs and menus handle Escape and Tab themselves while they are open. A tooltip or snackbar does not.
+const OVERLAY = '.v-dialog.v-overlay--active, .v-menu.v-overlay--active'
 // An open select or menu closes on Escape; the Escape that closes it must not also close the sheet.
 const OPEN_POPUP = '[aria-haspopup][aria-expanded="true"]'
 
@@ -117,10 +134,39 @@ const cssWidth = computed(() =>
   typeof props.width === 'number' ? `${props.width}px` : props.width,
 )
 
+const self = {}
 let opener: HTMLElement | null = null
+// The dialogs and menus that were already open when the sheet opened; any other is above the sheet.
+let overlaysBefore = new Set<Element>()
+// Where this sheet sits among the open ones; kept while it leaves, so it does not drop under the others.
+const level = ref(0)
+watch(
+  () => openSheets.indexOf(self),
+  (index) => {
+    if (index >= 0) level.value = index
+  },
+  { flush: 'sync' },
+)
 let unlockScroll: (() => void) | undefined
 let escapeHitsPopup = false
-const self = {}
+
+// The element to give focus back to. A menu item goes away with its menu, so that is the menu's activator.
+function findOpener() {
+  const active = document.activeElement
+  if (!(active instanceof HTMLElement)) return null
+  const menuId = active.closest('.v-overlay')?.id
+  const activator = menuId
+    ? Array.from(document.querySelectorAll<HTMLElement>('[aria-controls]')).find(
+        (el) => el.getAttribute('aria-controls') === menuId,
+      )
+    : undefined
+  return activator ?? active
+}
+
+const overlayAbove = () =>
+  Array.from(document.querySelectorAll(OVERLAY)).some(
+    (overlay) => !overlaysBefore.has(overlay) && !panel.value?.contains(overlay),
+  )
 
 function close() {
   emit('update:modelValue', false)
@@ -164,14 +210,15 @@ watch(
   async (open) => {
     if (open) {
       if (
-        import.meta.env.DEV &&
+        isDev &&
         !warnedAboutDialog &&
         document.querySelector('.v-overlay--active.v-dialog, .v-overlay--active .v-dialog')
       ) {
         warnedAboutDialog = true
         console.warn('GsSideSheet opened from a Vuetify dialog: it renders under the dialog.')
       }
-      opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      opener = findOpener()
+      overlaysBefore = new Set(document.querySelectorAll(OVERLAY))
       unlockScroll = lockPage()
       openSheets.push(self)
       document.addEventListener('focusin', onFocusIn)
@@ -187,13 +234,14 @@ watch(
 
 onBeforeUnmount(release)
 
-// Tab skips the unchecked radios of a group that has a checked one.
+// A radio group is one tab stop: its checked radio, or with none checked, its first one.
 function isSkippedRadio(el: HTMLElement, root: HTMLElement) {
   if (!(el instanceof HTMLInputElement) || el.type !== 'radio' || el.checked || !el.name)
     return false
-  return Array.from(root.querySelectorAll<HTMLInputElement>('input[type="radio"]:checked')).some(
-    (radio) => radio.name === el.name,
+  const group = Array.from(root.querySelectorAll<HTMLInputElement>('input[type="radio"]')).filter(
+    (radio) => radio.name === el.name && !radio.disabled,
   )
+  return group.some((radio) => radio.checked) || group[0] !== el
 }
 
 function isTabbable(el: HTMLElement, root: HTMLElement) {
@@ -210,7 +258,7 @@ function isTabbable(el: HTMLElement, root: HTMLElement) {
 
 // Runs before the control that has focus sees the key, while an open popup is still marked open.
 function onKeydownCapture(event: KeyboardEvent) {
-  if (event.key === 'Escape') {
+  if (event.key === 'Escape' && !overlayAbove()) {
     // Focus can stay on the panel while a menu is open, e.g. when a click does not focus its activator.
     escapeHitsPopup =
       (event.target instanceof Element && !!event.target.closest(OPEN_POPUP)) ||
@@ -219,6 +267,8 @@ function onKeydownCapture(event: KeyboardEvent) {
 }
 
 function onKeydown(event: KeyboardEvent) {
+  // A dialog or menu opened after the sheet owns Escape and Tab, e.g. while it is still entering.
+  if (overlayAbove()) return
   if (event.key === 'Escape') {
     const composing = event.isComposing || event.keyCode === 229
     if (!event.defaultPrevented && !composing && !escapeHitsPopup) close()
@@ -242,13 +292,20 @@ function onKeydown(event: KeyboardEvent) {
   // Decided by position, so a control that cannot be tabbed to, such as a tabindex="-1" one, still wraps.
   // On the body (a removed control had focus) the browser would leave for the page behind the sheet.
   const lost = !active || !root.contains(active)
+  // A radio group is one stop: its other radios count as that stop.
+  const inStop = (stop: HTMLElement) =>
+    active === stop ||
+    (active instanceof HTMLInputElement &&
+      stop instanceof HTMLInputElement &&
+      active.type === 'radio' &&
+      stop.type === 'radio' &&
+      active.name === stop.name)
   const afterLast =
     !!active &&
-    (active === last || !!(last.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING))
+    (inStop(last) || !!(last.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING))
   const beforeFirst =
     !!active &&
-    (active === first ||
-      !!(first.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_PRECEDING))
+    (inStop(first) || !!(first.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_PRECEDING))
   if (event.shiftKey && (lost || beforeFirst)) {
     event.preventDefault()
     last.focus()
@@ -262,7 +319,13 @@ function onKeydown(event: KeyboardEvent) {
 <template>
   <Teleport to="body">
     <Transition name="gs-side-sheet-scrim">
-      <div v-if="modelValue" class="gs-side-sheet__scrim" aria-hidden="true" @click="close" />
+      <div
+        v-if="modelValue"
+        class="gs-side-sheet__scrim"
+        :style="{ zIndex: BASE_Z_INDEX + level * 2 }"
+        aria-hidden="true"
+        @click="close"
+      />
     </Transition>
     <Transition name="gs-side-sheet">
       <aside
@@ -270,7 +333,7 @@ function onKeydown(event: KeyboardEvent) {
         ref="panel"
         v-bind="$attrs"
         class="gs-side-sheet"
-        :style="{ '--gs-side-sheet-width': cssWidth }"
+        :style="{ '--gs-side-sheet-width': cssWidth, zIndex: BASE_Z_INDEX + level * 2 + 1 }"
         role="dialog"
         aria-modal="true"
         :aria-labelledby="title && !ariaLabel && !$slots.header ? titleId : undefined"
@@ -309,7 +372,6 @@ function onKeydown(event: KeyboardEvent) {
 .gs-side-sheet__scrim {
   position: fixed;
   inset: 0;
-  z-index: 1100;
   background: rgb(26 37 46 / 28%);
 }
 
@@ -318,7 +380,6 @@ function onKeydown(event: KeyboardEvent) {
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: 1101;
   display: flex;
   flex-direction: column;
   width: min(var(--gs-side-sheet-width), 100vw);
