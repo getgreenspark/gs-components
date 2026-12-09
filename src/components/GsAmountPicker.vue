@@ -86,7 +86,6 @@ function isSelected(preset: GsAmountPreset) {
 }
 
 function pickPreset(preset: GsAmountPreset) {
-  pressingOption = false
   if (props.disabled) return
   const toggleOff = isSelected(preset)
   other.value = false
@@ -119,7 +118,6 @@ watch(
 )
 
 async function toggleOther() {
-  pressingOption = false
   if (props.disabled) return
   // A second click clears the custom amount, as a second click on a preset clears it.
   if (other.value) {
@@ -138,39 +136,41 @@ function onInput(event: Event) {
   if (props.disabled) return
   const raw = (event.target as HTMLInputElement).value
   draft.value = raw
-  reported = 0
+  edited = true
   const value = parse(raw)
   if (value < 0) return
   emit('update:model-value', value)
 }
 
-// A custom amount is chosen on Enter or when the field loses focus, not on each arrow-key step
-// (which fires a native change event). It is reported once until the user types again.
-let reported = 0
-// True while a pointer is down on a segment. Leaving the field for a segment picks a preset or
-// clears the amount, so the typed amount was not chosen. Safari does not focus a clicked
-// button, so the blur's relatedTarget cannot tell.
+// A custom amount is chosen on Enter or when the field loses focus after an edit, not on each
+// arrow-key step (which fires a native change event), and is reported once per edit.
+let edited = false
+// True from a press on a segment while the field has focus until the blur it causes. Leaving
+// the field for a segment picks a preset or clears the amount, so the typed amount was not
+// chosen. Safari does not focus a clicked button, so the blur's relatedTarget cannot tell.
 let pressingOption = false
 
 async function commit(event: Event) {
-  if (props.disabled) return
+  if (props.disabled || !edited) return
   const value = parse((event.target as HTMLInputElement).value)
-  if (value <= 0 || value === reported) return
+  if (value <= 0) return
   // A value that fails a rule is not an amount the user chose.
   const errors = await field.value?.validate()
   if (errors?.length) return
-  reported = value
+  edited = false
   emit('select', { source: 'custom', value })
 }
 
 function onOptionPointerDown() {
-  pressingOption = true
+  pressingOption = document.activeElement === input.value
 }
 
 function onBlur(event: FocusEvent) {
-  const leftForOption = pressingOption
-  pressingOption = false
-  if (!leftForOption) void commit(event)
+  if (pressingOption) {
+    pressingOption = false
+    return
+  }
+  void commit(event)
 }
 
 // A scroll over the focused field would otherwise step its number.

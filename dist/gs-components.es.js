@@ -12800,7 +12800,7 @@ const Gn = (e) => {
       return !o.value && w.value === n.modelValue;
     }
     function v(w) {
-      if (A = !1, n.disabled) return;
+      if (n.disabled) return;
       const P = f(w);
       o.value = !1;
       const T = P ? 0 : w.value;
@@ -12818,7 +12818,7 @@ const Gn = (e) => {
     );
     async function S() {
       var w;
-      if (A = !1, !n.disabled) {
+      if (!n.disabled) {
         if (o.value) {
           o.value = !1, g.value = "", a("update:model-value", 0);
           return;
@@ -12829,25 +12829,28 @@ const Gn = (e) => {
     function x(w) {
       if (n.disabled) return;
       const P = w.target.value;
-      g.value = P, k = 0;
+      g.value = P, k = !0;
       const T = h(P);
       T < 0 || a("update:model-value", T);
     }
-    let k = 0, A = !1;
+    let k = !1, A = !1;
     async function I(w) {
       var V;
-      if (n.disabled) return;
+      if (n.disabled || !k) return;
       const P = h(w.target.value);
-      if (P <= 0 || P === k) return;
+      if (P <= 0) return;
       const T = await ((V = y.value) == null ? void 0 : V.validate());
-      T != null && T.length || (k = P, a("select", { source: "custom", value: P }));
+      T != null && T.length || (k = !1, a("select", { source: "custom", value: P }));
     }
     function N() {
-      A = !0;
+      A = document.activeElement === m.value;
     }
     function G(w) {
-      const P = A;
-      A = !1, P || I(w);
+      if (A) {
+        A = !1;
+        return;
+      }
+      I(w);
     }
     function F(w) {
       document.activeElement === m.value && w.preventDefault();
@@ -12946,7 +12949,7 @@ const Gn = (e) => {
       }, 8, ["model-value", "rules", "disabled"])) : _e("", !0)
     ], 2));
   }
-}), Lm = /* @__PURE__ */ Me(Om, [["__scopeId", "data-v-5f146781"]]), Nm = ["src", "alt"], Rm = { class: "gs-media-card__title-row" }, Dm = {
+}), Lm = /* @__PURE__ */ Me(Om, [["__scopeId", "data-v-5a0d6154"]]), Nm = ["src", "alt"], Rm = { class: "gs-media-card__title-row" }, Dm = {
   key: 0,
   class: "gs-media-card__title-action"
 }, Mm = {

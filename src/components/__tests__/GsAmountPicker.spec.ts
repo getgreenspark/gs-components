@@ -33,7 +33,7 @@ function mountPicker(props: Record<string, unknown> = {}, slots: Record<string, 
 const buttons = (wrapper: ReturnType<typeof mountPicker>) => wrapper.findAll('button')
 const other = (wrapper: ReturnType<typeof mountPicker>) => buttons(wrapper)[presets.length]
 const field = (wrapper: ReturnType<typeof mountPicker>) => wrapper.find<HTMLInputElement>('input')
-// setValue also fires `change`, so the input is typed by hand.
+// Typed by hand so no native change event fires; a test of that event triggers it itself.
 async function type(wrapper: ReturnType<typeof mountPicker>, value: string) {
   const input = field(wrapper)
   input.element.value = value
@@ -312,6 +312,15 @@ describe('GsAmountPicker', () => {
       expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 12 }]])
     })
 
+    it('does not report an amount the user did not edit when the field loses focus', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await field(wrapper).trigger('blur')
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([])
+    })
+
     it('reports a custom selection on Enter, once until the user types again', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
 
@@ -337,6 +346,7 @@ describe('GsAmountPicker', () => {
     it('does not report a typed amount when the field is left by clicking Other to clear it', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
 
+      field(wrapper).element.focus()
       await type(wrapper, '7')
       await other(wrapper).trigger('pointerdown')
       await field(wrapper).trigger('blur')
@@ -350,6 +360,7 @@ describe('GsAmountPicker', () => {
     it('reports only the preset when the field is left by clicking a preset', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
 
+      field(wrapper).element.focus()
       await type(wrapper, '7')
       await buttons(wrapper)[0].trigger('pointerdown')
       await field(wrapper).trigger('blur')
@@ -357,6 +368,17 @@ describe('GsAmountPicker', () => {
       await flushPromises()
 
       expect(selects(wrapper)).toEqual([[{ source: 'preset', value: presets[0].value }]])
+    })
+
+    it('still reports a typed amount after a press on a segment while the field was not focused', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await other(wrapper).trigger('pointerdown')
+      await type(wrapper, '7')
+      await field(wrapper).trigger('blur')
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 7 }]])
     })
 
     it('does not report a committed value of 0', async () => {
