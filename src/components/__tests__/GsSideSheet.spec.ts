@@ -12,6 +12,8 @@ vi.mock('@tolgee/vue', () => {
 })
 
 const mounted: VueWrapper[] = []
+// jsdom does not implement window.scrollTo.
+const scrollTo = vi.fn()
 
 // The sheet teleports to the body, so every lookup goes through the document.
 const dialog = () => document.body.querySelector<HTMLElement>('[role="dialog"]')
@@ -39,14 +41,29 @@ function press(key: string, options: KeyboardEventInit = {}) {
   )
 }
 
+// jsdom has no layout, so every element counts as rendered unless it, or an ancestor, is hidden.
+function stubLayout() {
+  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const hidden = this.closest<HTMLElement>('[hidden], [style*="display: none"]')
+    return (hidden ? [] : [{}]) as unknown as DOMRectList
+  })
+}
+
 describe('GsSideSheet', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
     document.body.removeAttribute('style')
+    document.documentElement.removeAttribute('style')
+    stubLayout()
+    scrollTo.mockReset()
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo
   })
 
   afterEach(() => {
     mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+    vi.restoreAllMocks()
   })
 
   it('renders nothing while closed and a dialog in the body when open', async () => {
@@ -83,6 +100,30 @@ describe('GsSideSheet', () => {
     const withHeader = document.body.querySelectorAll<HTMLElement>('[role="dialog"]')[1]!
     expect(withHeader.getAttribute('aria-label')).toBe('Fern & Field')
     expect(withHeader.hasAttribute('aria-labelledby')).toBe(false)
+  })
+
+  it('keeps its name in step when the header slot appears or goes away', async () => {
+    const wrapper = mount(
+      {
+        components: { GsSideSheet },
+        props: { withHeader: { type: Boolean, default: false } },
+        template: `<GsSideSheet :model-value="true" title="Fern & Field">
+          <template v-if="withHeader" #header><span>Eyebrow</span></template>
+        </GsSideSheet>`,
+      },
+      { attachTo: document.body, global: { plugins: [vuetify] } },
+    )
+    mounted.push(wrapper)
+    const titleId = dialog()!.getAttribute('aria-labelledby')!
+    expect(document.getElementById(titleId)).not.toBeNull()
+
+    await wrapper.setProps({ withHeader: true })
+    expect(dialog()!.hasAttribute('aria-labelledby')).toBe(false)
+    expect(dialog()!.getAttribute('aria-label')).toBe('Fern & Field')
+
+    await wrapper.setProps({ withHeader: false })
+    expect(document.getElementById(dialog()!.getAttribute('aria-labelledby')!)).not.toBeNull()
+    expect(dialog()!.hasAttribute('aria-label')).toBe(false)
   })
 
   it('closes from the close button, with the translated or given label', async () => {
@@ -122,6 +163,58 @@ describe('GsSideSheet', () => {
     field.focus()
     press('Escape')
     expect(wrapper.emitted('update:modelValue')).toHaveLength(1)
+  })
+
+  it('leaves Escape to an open select or menu inside the sheet, and does not swallow it', async () => {
+    const wrapper = mountSheet(
+      {},
+      {
+        default:
+          '<button class="activator" aria-haspopup="menu" aria-expanded="true">Menu</button>',
+      },
+    )
+    await nextTick()
+    const activator = dialog()!.querySelector<HTMLElement>('.activator')!
+    const reachedWindow = vi.fn()
+    window.addEventListener('keydown', reachedWindow)
+    // Like Vuetify, the popup closes on Escape, and Vue re-renders before the sheet's own listener runs.
+    activator.addEventListener('keydown', () => activator.setAttribute('aria-expanded', 'false'))
+    activator.focus()
+
+    press('Escape')
+    expect(wrapper.emitted('close')).toBeUndefined()
+    expect(reachedWindow).toHaveBeenCalledTimes(1)
+
+    press('Escape')
+    expect(wrapper.emitted('close')).toHaveLength(1)
+    expect(reachedWindow).toHaveBeenCalledTimes(2)
+    window.removeEventListener('keydown', reachedWindow)
+  })
+
+  it('does not treat a disclosure that is not a popup as an open popup', async () => {
+    const wrapper = mountSheet(
+      {},
+      { default: '<button class="panel" aria-expanded="true">Details</button>' },
+    )
+    await nextTick()
+    dialog()!.querySelector<HTMLElement>('.panel')!.focus()
+
+    press('Escape')
+
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  it('does not close on Escape while an IME is composing', async () => {
+    const wrapper = mountSheet({}, { default: '<input class="field" />' })
+    await nextTick()
+    dialog()!.querySelector<HTMLElement>('.field')!.focus()
+
+    press('Escape', { isComposing: true })
+    press('Escape', { keyCode: 229 })
+    expect(wrapper.emitted('close')).toBeUndefined()
+
+    press('Escape')
+    expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
   it('renders the body, header and footer slots, and gives the header slot a close function', async () => {
@@ -227,6 +320,31 @@ describe('GsSideSheet', () => {
       expect(document.activeElement).toBe(last)
     })
 
+    it('wraps over tabbable controls only, skipping hidden, inert, disabled and tabindex -1 ones', async () => {
+      mountSheet(
+        {},
+        {
+          default: `
+            <input class="first" />
+            <input class="last" />
+            <button class="skip-negative" tabindex="-1">x</button>
+            <button class="skip-disabled" disabled>x</button>
+            <div style="display: none"><button class="skip-hidden">x</button></div>
+            <div inert><button class="skip-inert">x</button></div>`,
+        },
+      )
+      await nextTick()
+      const last = dialog()!.querySelector<HTMLElement>('.last')!
+      const close = dialog()!.querySelector<HTMLElement>('.gs-side-sheet__close')!
+
+      last.focus()
+      press('Tab')
+      expect(document.activeElement).toBe(close)
+
+      press('Tab', { shiftKey: true })
+      expect(document.activeElement).toBe(last)
+    })
+
     it('does not let a sheet without controls lose focus', async () => {
       mountSheet({ title: undefined, ariaLabel: 'Integration' })
       await nextTick()
@@ -238,26 +356,66 @@ describe('GsSideSheet', () => {
   })
 
   describe('scroll lock', () => {
-    it('locks body scrolling while open and restores the previous value', async () => {
-      document.body.style.overflow = 'auto'
+    const root = document.documentElement
+
+    function stubPage({ scrollbar, scrollY = 0 }: { scrollbar: number; scrollY?: number }) {
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1024)
+      Object.defineProperty(root, 'clientWidth', { value: 1024 - scrollbar, configurable: true })
+      vi.spyOn(window, 'scrollY', 'get').mockReturnValue(scrollY)
+    }
+
+    it('pins the root element in place at the scroll position, leaving body alone', async () => {
+      stubPage({ scrollbar: 15, scrollY: 320 })
       const wrapper = mountSheet({ modelValue: false })
-      expect(document.body.style.overflow).toBe('auto')
-
       await wrapper.setProps({ modelValue: true })
-      expect(document.body.style.overflow).toBe('hidden')
 
-      await wrapper.setProps({ modelValue: false })
-      expect(document.body.style.overflow).toBe('auto')
+      expect(root.style.position).toBe('fixed')
+      expect(root.style.top).toBe('-320px')
+      expect(root.style.width).toBe('100%')
+      expect(document.body.getAttribute('style')).toBeNull()
     })
 
-    it('restores body scrolling when unmounted while open', () => {
+    it('keeps an existing scrollbar so the page does not shift, and adds no padding', async () => {
+      stubPage({ scrollbar: 15 })
+      mountSheet()
+
+      expect(root.style.overflowY).toBe('scroll')
+      expect(root.style.paddingRight).toBe('')
+      expect(document.body.style.paddingRight).toBe('')
+    })
+
+    it('adds no scrollbar to a page that had none', () => {
+      stubPage({ scrollbar: 0 })
+      mountSheet()
+
+      expect(root.style.overflowY).toBe('')
+    })
+
+    it('restores the previous styles and scroll position on close', async () => {
+      stubPage({ scrollbar: 15, scrollY: 320 })
+      root.style.overflowY = 'auto'
+      root.style.top = '5px'
+      const wrapper = mountSheet({ modelValue: false })
+
+      await wrapper.setProps({ modelValue: true })
+      await wrapper.setProps({ modelValue: false })
+
+      expect(root.style.position).toBe('')
+      expect(root.style.top).toBe('5px')
+      expect(root.style.overflowY).toBe('auto')
+      expect(scrollTo).toHaveBeenCalledWith(0, 320)
+    })
+
+    it('restores the page when unmounted while open', () => {
+      stubPage({ scrollbar: 15, scrollY: 80 })
       const wrapper = mountSheet()
-      expect(document.body.style.overflow).toBe('hidden')
+      expect(root.style.position).toBe('fixed')
 
       wrapper.unmount()
       mounted.length = 0
 
-      expect(document.body.style.overflow).toBe('')
+      expect(root.getAttribute('style') ?? '').not.toContain('position')
+      expect(scrollTo).toHaveBeenCalledWith(0, 80)
     })
   })
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useId, useSlots, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { VIcon } from 'vuetify/components'
 import { useTranslate } from '@tolgee/vue'
 
@@ -35,42 +35,56 @@ defineSlots<{
 }>()
 
 const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
+  'a[href], button, input:not([type="hidden"]), select, textarea, [contenteditable="true"], [tabindex]'
+// An open select or menu closes on Escape; the Escape that closes it must not also close the sheet.
+const OPEN_POPUP = '[aria-haspopup][aria-expanded="true"]'
 
 const { t } = useTranslate()
-const slots = useSlots()
 const titleId = useId()
 const panel = ref<HTMLElement | null>(null)
 
 const cssWidth = computed(() =>
   typeof props.width === 'number' ? `${props.width}px` : props.width,
 )
-// With a header slot the title is not rendered, so it can only name the dialog as a plain label.
-const labelledBy = computed(() =>
-  props.title && !props.ariaLabel && !slots.header ? titleId : undefined,
-)
-const label = computed(() => props.ariaLabel ?? (labelledBy.value ? undefined : props.title))
 
 let opener: HTMLElement | null = null
 let unlockScroll: (() => void) | undefined
+let escapeHitsPopup = false
 
 function close() {
   emit('update:modelValue', false)
   emit('close')
 }
 
+// Locks the page the way Vuetify's blocking overlays do: the root element is pinned in place, so a
+// scrollbar that Vuetify forces on it stays and the page does not shift.
 function lockScroll() {
-  const { style } = document.body
-  const previous = { overflow: style.overflow, paddingRight: style.paddingRight }
-  const scrollbar = window.innerWidth - document.documentElement.clientWidth
-  if (scrollbar > 0) {
-    const padding = parseFloat(getComputedStyle(document.body).paddingRight) || 0
-    style.paddingRight = `${padding + scrollbar}px`
+  const root = document.documentElement
+  const { style } = root
+  const previous = {
+    position: style.position,
+    top: style.top,
+    left: style.left,
+    width: style.width,
+    overflowY: style.overflowY,
   }
-  style.overflow = 'hidden'
+  const scrollX = window.scrollX
+  const scrollY = window.scrollY
+  const hadScrollbar = window.innerWidth > root.clientWidth
+
+  style.position = 'fixed'
+  style.top = `${-scrollY}px`
+  style.left = `${-scrollX}px`
+  style.width = '100%'
+  // Without it the scrollbar would vanish with the scrolling, and the page would widen.
+  if (hadScrollbar) style.overflowY = 'scroll'
+
   unlockScroll = () => {
-    style.overflow = previous.overflow
-    style.paddingRight = previous.paddingRight
+    Object.assign(style, previous)
+    const { scrollBehavior } = style
+    style.scrollBehavior = 'auto'
+    window.scrollTo(scrollX, scrollY)
+    style.scrollBehavior = scrollBehavior
     unlockScroll = undefined
   }
 }
@@ -98,18 +112,36 @@ watch(
 
 onBeforeUnmount(release)
 
+function isTabbable(el: HTMLElement) {
+  return (
+    el.tabIndex >= 0 &&
+    !el.hasAttribute('disabled') &&
+    !el.closest('[inert]') &&
+    el.getClientRects().length > 0
+  )
+}
+
+// Runs before the control that has focus sees the key, while an open popup is still marked open.
+function onKeydownCapture(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    escapeHitsPopup = event.target instanceof Element && !!event.target.closest(OPEN_POPUP)
+  }
+}
+
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && !event.defaultPrevented) {
-    event.stopPropagation()
-    close()
+  if (event.key === 'Escape') {
+    const composing = event.isComposing || event.keyCode === 229
+    if (!event.defaultPrevented && !composing && !escapeHitsPopup) close()
     return
   }
   if (event.key !== 'Tab' || !panel.value) return
 
   // Focus wraps inside the sheet; the panel itself counts as the position before the first control.
-  const focusable = Array.from(panel.value.querySelectorAll<HTMLElement>(FOCUSABLE))
-  const first = focusable[0]
-  const last = focusable[focusable.length - 1]
+  const tabbable = Array.from(panel.value.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    isTabbable,
+  )
+  const first = tabbable[0]
+  const last = tabbable[tabbable.length - 1]
   const active = document.activeElement
   if (!first || !last) {
     event.preventDefault()
@@ -138,9 +170,10 @@ function onKeydown(event: KeyboardEvent) {
         :style="{ '--gs-side-sheet-width': cssWidth }"
         role="dialog"
         aria-modal="true"
-        :aria-labelledby="labelledBy"
-        :aria-label="label"
+        :aria-labelledby="title && !ariaLabel && !$slots.header ? titleId : undefined"
+        :aria-label="ariaLabel ?? ($slots.header ? title : undefined)"
         tabindex="-1"
+        @keydown.capture="onKeydownCapture"
         @keydown="onKeydown"
       >
         <div class="gs-side-sheet__header">
