@@ -12994,7 +12994,7 @@ const Gn = (e) => {
       }, 8, ["model-value", "rules", "error-messages", "disabled"])) : _e("", !0)
     ], 2));
   }
-}), Lm = /* @__PURE__ */ Fe(Om, [["__scopeId", "data-v-ab79ab50"]]), Nm = ["src", "alt"], Rm = { class: "gs-media-card__title-row" }, Dm = {
+}), Lm = /* @__PURE__ */ Fe(Om, [["__scopeId", "data-v-8d6d05ab"]]), Nm = ["src", "alt"], Rm = { class: "gs-media-card__title-row" }, Dm = {
   key: 0,
   class: "gs-media-card__title-action"
 }, Mm = {

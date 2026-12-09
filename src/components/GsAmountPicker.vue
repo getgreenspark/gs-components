@@ -1,43 +1,43 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
-import { VIcon, VInput } from "vuetify/components";
-import { useTranslate } from "@tolgee/vue";
-import type { Rule } from "@/helpers/validation.ts";
+import { computed, nextTick, ref, watch } from 'vue'
+import { VIcon, VInput } from 'vuetify/components'
+import { useTranslate } from '@tolgee/vue'
+import type { Rule } from '@/helpers/validation.ts'
 
 export interface GsAmountPreset {
-  value: number;
-  label: string;
+  value: number
+  label: string
 }
 
-defineOptions({ name: "GsAmountPicker" });
+defineOptions({ name: 'GsAmountPicker' })
 
 const props = withDefaults(
   defineProps<{
-    modelValue: number;
-    presets: GsAmountPreset[];
+    modelValue: number
+    presets: GsAmountPreset[]
     /** The question above the row; also the accessible name of the row. */
-    label?: string;
+    label?: string
     /** Text of the last segment, which opens the field. */
-    otherLabel?: string;
+    otherLabel?: string
     /** Shown while no amount is picked, unless the `empty` slot is used. */
-    emptyText?: string;
+    emptyText?: string
     /** Accessible name of the field. Defaults to `label`. */
-    inputLabel?: string;
-    inputPlaceholder?: string;
+    inputLabel?: string
+    inputPlaceholder?: string
     /** Text after the field, e.g. "trees". */
-    unitLabel?: string;
+    unitLabel?: string
     /** Step of the arrow keys. A typed amount off the step is the caller's to reject, by a rule. */
-    step?: number;
+    step?: number
     /** Lowest amount; one below it fails with a message. */
-    min?: number;
+    min?: number
     /** Highest amount; one above it fails with a message, after the caller's rules. */
-    max?: number;
+    max?: number
     /**
      * Rules of the field, checked while it is open. The first message that fails shows under the
      * row, and a parent `v-form` is invalid while one fails.
      */
-    rules?: Rule[];
-    disabled?: boolean;
+    rules?: Rule[]
+    disabled?: boolean
   }>(),
   {
     label: undefined,
@@ -52,82 +52,82 @@ const props = withDefaults(
     rules: () => [],
     disabled: false,
   },
-);
+)
 
 const emit = defineEmits<{
-  (e: "update:modelValue", value: number): void;
-  (e: "select", payload: { source: "preset" | "custom"; value: number }): void;
-}>();
+  (e: 'update:modelValue', value: number): void
+  (e: 'select', payload: { source: 'preset' | 'custom'; value: number }): void
+}>()
 
 defineSlots<{
   /** Follows the label of each preset, e.g. an icon. */
-  option?(props: { preset: GsAmountPreset; selected: boolean }): unknown;
+  option?(props: { preset: GsAmountPreset; selected: boolean }): unknown
   /** The row under the segments while an amount is picked. */
-  result?(props: { value: number }): unknown;
+  result?(props: { value: number }): unknown
   /** The row under the segments while no amount is picked. */
-  empty?(): unknown;
+  empty?(): unknown
   /** Sits at the end of the field, e.g. a total. */
-  "field-aside"?(props: { value: number }): unknown;
+  'field-aside'?(props: { value: number }): unknown
   /** Sits at the end of the label's row, e.g. a unit switch. */
-  "label-aside"?(): unknown;
-}>();
+  'label-aside'?(): unknown
+}>()
 
-const { t } = useTranslate();
+const { t } = useTranslate()
 
-const matchesPreset = (value: number) => props.presets.some((preset) => preset.value === value);
+const matchesPreset = (value: number) => props.presets.some((preset) => preset.value === value)
 
 // A typed value that equals a preset never switches to that preset; only a click on Other turns it off.
-const other = ref(props.modelValue > 0 && !matchesPreset(props.modelValue));
+const other = ref(props.modelValue > 0 && !matchesPreset(props.modelValue))
 
-const otherText = computed(() => props.otherLabel ?? t.value("amount_picker_other"));
-const emptyContent = computed(() => props.emptyText ?? t.value("amount_picker_empty"));
+const otherText = computed(() => props.otherLabel ?? t.value('amount_picker_other'))
+const emptyContent = computed(() => props.emptyText ?? t.value('amount_picker_empty'))
 // The result slot is checked in the template: `slots` is not reactive, so a computed would
 // keep a slot the parent added or removed later.
-const showResult = computed(() => !other.value && props.modelValue > 0);
-const showEmpty = computed(() => !other.value && props.modelValue <= 0);
+const showResult = computed(() => !other.value && props.modelValue > 0)
+const showEmpty = computed(() => !other.value && props.modelValue <= 0)
 
 function isSelected(preset: GsAmountPreset) {
-  return !other.value && preset.value === props.modelValue;
+  return !other.value && preset.value === props.modelValue
 }
 
 function pickPreset(preset: GsAmountPreset) {
-  if (props.disabled) return;
-  optionChosen = true;
-  const toggleOff = isSelected(preset);
-  other.value = false;
-  edited = false;
-  chosenOther = false;
-  unreadable.value = false;
-  const value = toggleOff ? 0 : preset.value;
-  emit("update:modelValue", value);
-  if (value > 0) emit("select", { source: "preset", value });
+  if (props.disabled) return
+  optionChosen = true
+  const toggleOff = isSelected(preset)
+  other.value = false
+  edited = false
+  chosenOther = false
+  unreadable.value = false
+  const value = toggleOff ? 0 : preset.value
+  emit('update:modelValue', value)
+  if (value > 0) emit('select', { source: 'preset', value })
 }
 
-const input = ref<HTMLInputElement | null>(null);
+const input = ref<HTMLInputElement | null>(null)
 // What the field shows, so typing "1." or "1.0" is not rewritten to the number it parses to.
-const draft = ref(props.modelValue > 0 ? String(props.modelValue) : "");
-const field = ref<InstanceType<typeof VInput> | null>(null);
+const draft = ref(props.modelValue > 0 ? String(props.modelValue) : '')
+const field = ref<InstanceType<typeof VInput> | null>(null)
 
 const parse = (raw: string) => {
-  const value = raw === "" ? 0 : Number(raw);
-  return Number.isNaN(value) ? 0 : value;
-};
+  const value = raw === '' ? 0 : Number(raw)
+  return Number.isNaN(value) ? 0 : value
+}
 
 // Text a number field cannot parse ("2,5" where the browser wants "2.5"): the field reads it as
 // empty, so it would pass as no amount without a word.
-const unreadable = ref(false);
+const unreadable = ref(false)
 
 // Text the picker writes itself is always readable, so the error goes with the old text.
 function showText(text: string) {
-  draft.value = text;
-  unreadable.value = false;
+  draft.value = text
+  unreadable.value = false
 }
 
 // Unreadable text and an empty field both read as 0, so the rules would not run again when one
 // becomes the other. Check the new text, so the old error and the form's validity do not linger.
 watch(unreadable, (now, before) => {
-  if (before && !now) void nextTick(() => field.value?.validate());
-});
+  if (before && !now) void nextTick(() => field.value?.validate())
+})
 
 // The library's rules are Vuetify rules; `Rule` is only looser about what a rule may return.
 // An amount outside `min` and `max` always fails, so a typed amount says why it counts as none.
@@ -136,34 +136,34 @@ const inputRules = computed(
   () =>
     [
       // As a rule too, so a form's validate() and submit agree with the message the field shows.
-      () => !unreadable.value || t.value("amount_picker_unreadable"),
-      (value: number) => value >= props.min || t.value("rules.min_value", { limit: props.min }),
+      () => !unreadable.value || t.value('amount_picker_unreadable'),
+      (value: number) => value >= props.min || t.value('rules.min_value', { limit: props.min }),
       ...props.rules,
       (value: number) =>
         props.max === undefined ||
         value <= props.max ||
-        t.value("rules.max_value", { limit: props.max }),
-    ] as InstanceType<typeof VInput>["rules"],
-);
+        t.value('rules.max_value', { limit: props.max }),
+    ] as InstanceType<typeof VInput>['rules'],
+)
 
-const parsedDraft = computed(() => parse(draft.value));
+const parsedDraft = computed(() => parse(draft.value))
 
 // A custom amount is chosen on Enter or when the field loses focus after an edit, not on each
 // arrow-key step (which fires a native change event), and is reported once per edit.
 // The parent updates `modelValue` as soon as it gets `update:modelValue`, as `v-model` does;
 // a commit reports the amount it then holds, also when it clamped or rounded the typed one.
-let edited = false;
+let edited = false
 // The user opened Other or typed in it, so the amount stays custom even if it equals a preset.
-let chosenOther = false;
+let chosenOther = false
 // The parent changed the amount while the field had focus and the user was not typing, so the
 // field takes that amount when it loses focus.
-let changedWhileFocused = false;
+let changedWhileFocused = false
 // True from a press on a segment while the field has focus until that press ends. Leaving the
 // field for a segment picks a preset or clears the amount, so the typed amount was not chosen.
 // Safari does not focus a clicked button, so the blur's relatedTarget cannot tell.
-let pressingOption = false;
+let pressingOption = false
 // A segment press ended in a click on a preset or on Other.
-let optionChosen = false;
+let optionChosen = false
 
 watch(
   () => props.modelValue,
@@ -171,139 +171,139 @@ watch(
     // While the user types, the field is theirs: a parent that rejects the typed value sets
     // the amount to 0, and clearing the field then would erase what they are correcting.
     if (other.value && document.activeElement === input.value) {
-      if (!edited) changedWhileFocused = true;
-      return;
+      if (!edited) changedWhileFocused = true
+      return
     }
-    followParent(value);
+    followParent(value)
   },
-);
+)
 
 // The parent changed the amount on its own, so the typed text is no longer an edit, and the
 // segments follow it: a preset or 0 closes Other, any other amount opens it.
 function followParent(value: number) {
-  edited = false;
-  chosenOther = false;
-  changedWhileFocused = false;
-  unreadable.value = false;
-  other.value = value > 0 && !matchesPreset(value);
-  if (parse(draft.value) !== value) showText(value > 0 ? String(value) : "");
+  edited = false
+  chosenOther = false
+  changedWhileFocused = false
+  unreadable.value = false
+  other.value = value > 0 && !matchesPreset(value)
+  if (parse(draft.value) !== value) showText(value > 0 ? String(value) : '')
 }
 
 // Compared by value, so a parent that builds the presets on each render does not reset the field.
 watch(
-  () => props.presets.map((preset) => preset.value).join(","),
+  () => props.presets.map((preset) => preset.value).join(','),
   () => {
-    const value = props.modelValue;
-    if (value <= 0 || chosenOther) return;
-    other.value = !matchesPreset(value);
+    const value = props.modelValue
+    if (value <= 0 || chosenOther) return
+    other.value = !matchesPreset(value)
   },
-);
+)
 
 async function toggleOther() {
-  if (props.disabled) return;
-  optionChosen = true;
+  if (props.disabled) return
+  optionChosen = true
   // A second click clears the custom amount, as a second click on a preset clears it.
-  edited = false;
+  edited = false
   // Any text the field could not read is replaced, so its error goes with it.
-  unreadable.value = false;
+  unreadable.value = false
   if (other.value) {
-    chosenOther = false;
-    other.value = false;
-    showText("");
-    emit("update:modelValue", 0);
-    await nextTick();
+    chosenOther = false
+    other.value = false
+    showText('')
+    emit('update:modelValue', 0)
+    await nextTick()
     // A parent that keeps its amount keeps it custom.
     if (props.modelValue > 0 && !matchesPreset(props.modelValue)) {
-      other.value = true;
-      showText(String(props.modelValue));
+      other.value = true
+      showText(String(props.modelValue))
     }
-    return;
+    return
   }
-  chosenOther = true;
+  chosenOther = true
   // Opening the field does not change the amount, so the parent hears nothing until a keystroke.
-  other.value = true;
-  await nextTick();
-  input.value?.focus();
+  other.value = true
+  await nextTick()
+  input.value?.focus()
 }
 
 function onInput(event: Event) {
-  if (props.disabled) return;
-  const target = event.target as HTMLInputElement;
-  const raw = target.value;
-  draft.value = raw;
-  edited = true;
-  chosenOther = true;
-  changedWhileFocused = false;
-  unreadable.value = target.validity.badInput;
+  if (props.disabled) return
+  const target = event.target as HTMLInputElement
+  const raw = target.value
+  draft.value = raw
+  edited = true
+  chosenOther = true
+  changedWhileFocused = false
+  unreadable.value = target.validity.badInput
   // A negative amount is no amount; the field keeps it, and its rules say why.
-  emit("update:modelValue", Math.max(parse(raw), 0));
+  emit('update:modelValue', Math.max(parse(raw), 0))
 }
 
 async function commit() {
-  if (props.disabled || !edited) return;
+  if (props.disabled || !edited) return
   // Once per edit, even when Enter and the blur it causes both commit.
-  edited = false;
-  const value = props.modelValue;
+  edited = false
+  const value = props.modelValue
   // No amount to report. Show why typed text such as "-3" counts as none, whenever the form
   // itself validates.
-  if (value <= 0) return void (await field.value?.validate());
+  if (value <= 0) return void (await field.value?.validate())
   // Show an amount the parent clamped or rounded, so the rules check the amount it holds.
   if (parse(draft.value) !== value) {
-    showText(String(value));
-    await nextTick();
+    showText(String(value))
+    await nextTick()
   }
   // A value that fails a rule is not an amount the user chose.
-  const errors = await field.value?.validate();
-  if (errors?.length) return;
+  const errors = await field.value?.validate()
+  if (errors?.length) return
   // The user typed on while the rules ran: that edit is committed on its own.
-  if (edited || props.modelValue !== value) return;
-  emit("select", { source: "custom", value });
+  if (edited || props.modelValue !== value) return
+  emit('select', { source: 'custom', value })
 }
 
 // The press on a segment has ended. On touch the field loses focus only after this.
-let pressEnded = false;
+let pressEnded = false
 
 function onOptionPointerDown() {
-  pressingOption = document.activeElement === input.value;
-  optionChosen = false;
-  pressEnded = false;
+  pressingOption = document.activeElement === input.value
+  optionChosen = false
+  pressEnded = false
   if (pressingOption) {
-    window.addEventListener("pointerup", () => (pressEnded = true), { once: true });
+    window.addEventListener('pointerup', () => (pressEnded = true), { once: true })
   }
 }
 
 function leaveField() {
-  if (edited) return void commit();
-  if (changedWhileFocused) return followParent(props.modelValue);
+  if (edited) return void commit()
+  if (changedWhileFocused) return followParent(props.modelValue)
   // Show an amount the parent clamped or changed while the field had focus. A rejected value
   // (0) keeps its text, so its error stays next to what the user typed.
   if (props.modelValue > 0 && parse(draft.value) !== props.modelValue) {
-    showText(String(props.modelValue));
+    showText(String(props.modelValue))
   }
 }
 
 function onBlur() {
-  if (!pressingOption) return leaveField();
+  if (!pressingOption) return leaveField()
   // The press may still end off the segment (a drag away or a right-click), with no click.
   // The click comes after pointerup in the same task, so check once that task is done.
   const afterClick = () =>
     setTimeout(() => {
-      pressingOption = false;
-      if (!optionChosen) leaveField();
-    });
+      pressingOption = false
+      if (!optionChosen) leaveField()
+    })
   // On touch the press has already ended, and its click follows the blur in the same task.
-  if (pressEnded) return void afterClick();
-  window.addEventListener("pointerup", afterClick, { once: true });
+  if (pressEnded) return void afterClick()
+  window.addEventListener('pointerup', afterClick, { once: true })
 }
 
 // A press that turned into a scroll never blurs the field.
 function onOptionPointerCancel() {
-  pressingOption = false;
+  pressingOption = false
 }
 
 // A scroll over the focused field would otherwise step its number.
 function onWheel(event: WheelEvent) {
-  if (document.activeElement === input.value) event.preventDefault();
+  if (document.activeElement === input.value) event.preventDefault()
 }
 </script>
 
@@ -403,7 +403,7 @@ function onWheel(event: WheelEvent) {
   flex-direction: column;
   gap: 10px;
   color: var(--ui-black);
-  font-family: "Cabin", sans-serif;
+  font-family: 'Cabin', sans-serif;
 
   &--disabled {
     opacity: 0.6;
