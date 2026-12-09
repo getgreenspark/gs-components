@@ -70,6 +70,7 @@ describe('GsSideSheet', () => {
 
   afterEach(() => {
     mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+    vi.useRealTimers()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
   })
@@ -132,11 +133,17 @@ describe('GsSideSheet', () => {
   it('closes once when the scrim is clicked, even when it is clicked again while it leaves', async () => {
     const wrapper = mountSheet()
 
-    await settle()
+    // Fake timers hold the leave transition (it ends on an animation frame), so that the scrim is
+    // still there for the second click however fast or slow the machine is.
+    vi.useFakeTimers()
+    await vi.advanceTimersByTimeAsync(0)
     clickOutside(scrim()!)
-    await settle()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(wrapper.emitted('close')).toHaveLength(1)
+    expect(scrim()).not.toBeNull()
     clickOutside(scrim()!)
-    await settle()
+    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(1000)
 
     expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
     expect(wrapper.emitted('close')).toHaveLength(1)
