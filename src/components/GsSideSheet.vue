@@ -1,3 +1,58 @@
+<script lang="ts">
+// Sheets can stack, and close in any order, so one lock is shared by all of them: the first sheet
+// saves the page's inline styles and scroll position, and the last one to close restores them.
+let lockCount = 0
+let restorePage: (() => void) | undefined
+
+// Locks the page the way Vuetify's blocking overlays do: the root element is pinned in place, so a
+// scrollbar that Vuetify forces on it stays and the page does not shift.
+function lockPage() {
+  if (lockCount++ === 0) {
+    const root = document.documentElement
+    const { style } = root
+    const previous = {
+      position: style.position,
+      top: style.top,
+      left: style.left,
+      width: style.width,
+      overflowY: style.overflowY,
+    }
+    // Under a Vuetify blocking overlay the root is already fixed and `window.scrollY` reads 0;
+    // the position it saved is in these custom properties, as negative pixels.
+    const blocked = root.classList.contains('v-overlay-scroll-blocked')
+    const saved = (name: string) => -parseFloat(style.getPropertyValue(name)) || 0
+    const scrollX = blocked ? saved('--v-body-scroll-x') : window.scrollX
+    const scrollY = blocked ? saved('--v-body-scroll-y') : window.scrollY
+    const hadScrollbar = window.innerWidth > root.clientWidth
+
+    style.position = 'fixed'
+    style.top = `${-scrollY}px`
+    style.left = `${-scrollX}px`
+    style.width = '100%'
+    // Without it the scrollbar would vanish with the scrolling, and the page would widen.
+    if (hadScrollbar) style.overflowY = 'scroll'
+
+    restorePage = () => {
+      Object.assign(style, previous)
+      const { scrollBehavior } = style
+      style.scrollBehavior = 'auto'
+      window.scrollTo(scrollX, scrollY)
+      style.scrollBehavior = scrollBehavior
+    }
+  }
+
+  let locked = true
+  return () => {
+    if (!locked) return
+    locked = false
+    if (--lockCount === 0) {
+      restorePage?.()
+      restorePage = undefined
+    }
+  }
+}
+</script>
+
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { VIcon } from 'vuetify/components'
@@ -56,41 +111,9 @@ function close() {
   emit('close')
 }
 
-// Locks the page the way Vuetify's blocking overlays do: the root element is pinned in place, so a
-// scrollbar that Vuetify forces on it stays and the page does not shift.
-function lockScroll() {
-  const root = document.documentElement
-  const { style } = root
-  const previous = {
-    position: style.position,
-    top: style.top,
-    left: style.left,
-    width: style.width,
-    overflowY: style.overflowY,
-  }
-  const scrollX = window.scrollX
-  const scrollY = window.scrollY
-  const hadScrollbar = window.innerWidth > root.clientWidth
-
-  style.position = 'fixed'
-  style.top = `${-scrollY}px`
-  style.left = `${-scrollX}px`
-  style.width = '100%'
-  // Without it the scrollbar would vanish with the scrolling, and the page would widen.
-  if (hadScrollbar) style.overflowY = 'scroll'
-
-  unlockScroll = () => {
-    Object.assign(style, previous)
-    const { scrollBehavior } = style
-    style.scrollBehavior = 'auto'
-    window.scrollTo(scrollX, scrollY)
-    style.scrollBehavior = scrollBehavior
-    unlockScroll = undefined
-  }
-}
-
 function release() {
   unlockScroll?.()
+  unlockScroll = undefined
   if (opener?.isConnected) opener.focus()
   opener = null
 }
@@ -100,7 +123,7 @@ watch(
   async (open) => {
     if (open) {
       opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-      lockScroll()
+      unlockScroll = lockPage()
       await nextTick()
       panel.value?.focus()
     } else {
@@ -117,6 +140,8 @@ function isTabbable(el: HTMLElement) {
     el.tabIndex >= 0 &&
     !el.hasAttribute('disabled') &&
     !el.closest('[inert]') &&
+    // A control hidden with `visibility` keeps its box but cannot take focus.
+    !['hidden', 'collapse'].includes(getComputedStyle(el).visibility) &&
     el.getClientRects().length > 0
   )
 }
@@ -124,7 +149,10 @@ function isTabbable(el: HTMLElement) {
 // Runs before the control that has focus sees the key, while an open popup is still marked open.
 function onKeydownCapture(event: KeyboardEvent) {
   if (event.key === 'Escape') {
-    escapeHitsPopup = event.target instanceof Element && !!event.target.closest(OPEN_POPUP)
+    // Focus can stay on the panel while a menu is open, e.g. when a click does not focus its activator.
+    escapeHitsPopup =
+      (event.target instanceof Element && !!event.target.closest(OPEN_POPUP)) ||
+      !!panel.value?.querySelector(OPEN_POPUP)
   }
 }
 

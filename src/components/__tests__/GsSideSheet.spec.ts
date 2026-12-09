@@ -191,6 +191,25 @@ describe('GsSideSheet', () => {
     window.removeEventListener('keydown', reachedWindow)
   })
 
+  it('leaves Escape to an open menu when focus stays on the panel, not on its activator', async () => {
+    const wrapper = mountSheet(
+      {},
+      {
+        default:
+          '<button class="activator" aria-haspopup="menu" aria-expanded="true" tabindex="-1">Menu</button>',
+      },
+    )
+    await nextTick()
+    expect(document.activeElement).toBe(dialog())
+
+    press('Escape')
+    expect(wrapper.emitted('close')).toBeUndefined()
+
+    dialog()!.querySelector<HTMLElement>('.activator')!.setAttribute('aria-expanded', 'false')
+    press('Escape')
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
   it('does not treat a disclosure that is not a popup as an open popup', async () => {
     const wrapper = mountSheet(
       {},
@@ -345,6 +364,26 @@ describe('GsSideSheet', () => {
       expect(document.activeElement).toBe(last)
     })
 
+    it('skips a control hidden with visibility when wrapping', async () => {
+      mountSheet(
+        {},
+        {
+          default:
+            '<input class="last" /><button class="skip-invisible" style="visibility: hidden">x</button>',
+        },
+      )
+      await nextTick()
+      const last = dialog()!.querySelector<HTMLElement>('.last')!
+      const close = dialog()!.querySelector<HTMLElement>('.gs-side-sheet__close')!
+
+      last.focus()
+      press('Tab')
+      expect(document.activeElement).toBe(close)
+
+      press('Tab', { shiftKey: true })
+      expect(document.activeElement).toBe(last)
+    })
+
     it('does not let a sheet without controls lose focus', async () => {
       mountSheet({ title: undefined, ariaLabel: 'Integration' })
       await nextTick()
@@ -416,6 +455,49 @@ describe('GsSideSheet', () => {
 
       expect(root.getAttribute('style') ?? '').not.toContain('position')
       expect(scrollTo).toHaveBeenCalledWith(0, 80)
+    })
+
+    it('keeps the page locked until the last of several sheets closes, in any order', async () => {
+      stubPage({ scrollbar: 15, scrollY: 320 })
+      const first = mountSheet({ modelValue: false })
+      const second = mountSheet({ modelValue: false })
+
+      await first.setProps({ modelValue: true })
+      // The page is pinned now, so a second sheet reads no scroll position.
+      vi.spyOn(window, 'scrollY', 'get').mockReturnValue(0)
+      await second.setProps({ modelValue: true })
+
+      await first.setProps({ modelValue: false })
+      expect(root.style.position).toBe('fixed')
+      expect(scrollTo).not.toHaveBeenCalled()
+
+      await second.setProps({ modelValue: false })
+      expect(root.style.position).toBe('')
+      expect(root.style.top).toBe('')
+      expect(root.style.overflowY).toBe('')
+      expect(scrollTo).toHaveBeenCalledTimes(1)
+      expect(scrollTo).toHaveBeenCalledWith(0, 320)
+    })
+
+    it('keeps the scroll position a Vuetify blocking overlay saved, whichever closes first', async () => {
+      stubPage({ scrollbar: 0, scrollY: 0 })
+      root.classList.add('v-overlay-scroll-blocked')
+      root.style.setProperty('--v-body-scroll-x', '-12px')
+      root.style.setProperty('--v-body-scroll-y', '-800px')
+      const wrapper = mountSheet({ modelValue: false })
+
+      await wrapper.setProps({ modelValue: true })
+      expect(root.style.top).toBe('-800px')
+      expect(root.style.left).toBe('-12px')
+
+      // The dialog closes first and Vuetify drops its class and properties.
+      root.classList.remove('v-overlay-scroll-blocked')
+      root.style.removeProperty('--v-body-scroll-x')
+      root.style.removeProperty('--v-body-scroll-y')
+      await wrapper.setProps({ modelValue: false })
+
+      expect(root.style.position).toBe('')
+      expect(scrollTo).toHaveBeenCalledWith(12, 800)
     })
   })
 })
