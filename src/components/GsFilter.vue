@@ -170,8 +170,11 @@ watch(
     :class="[
       'gs-filter',
       `gs-filter--${variant}`,
-      `gs-filter--${size}`,
-      { 'gs-filter--fade-start': canScrollStart, 'gs-filter--fade-end': canScrollEnd },
+      {
+        'gs-filter--small': size === 'small',
+        'gs-filter--fade-start': canScrollStart,
+        'gs-filter--fade-end': canScrollEnd,
+      },
     ]"
     role="group"
     :aria-busy="loading || undefined"

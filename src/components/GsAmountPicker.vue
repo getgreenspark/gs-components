@@ -254,11 +254,13 @@ function onWheel(event: WheelEvent) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  // The label takes the start and label-aside the end, also when there is no label.
+  justify-content: flex-end;
   gap: 8px 12px;
 }
 
 .gs-amount-picker__label {
+  margin-right: auto;
   font-size: 16px;
   font-weight: 700;
 }
