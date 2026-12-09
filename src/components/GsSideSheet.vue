@@ -52,10 +52,10 @@ const emit = defineEmits<{
 defineSlots<{
   /** Replaces the title; the close button stays at the end of the row. */
   header?(props: { close: () => void }): unknown
-  /** The scrolling body. */
+  /** The body, the only part of the sheet that scrolls. */
   default?(): unknown
   /**
-   * Sticks to the bottom of the sheet, e.g. a row of buttons. The footer is left out when the slot
+   * Pinned to the bottom of the sheet, e.g. a row of buttons, laid out in a row aligned to the end. The footer is left out when the slot
    * renders nothing, but a component always counts as content: put `v-if` on `<template #footer>`.
    */
   footer?(): unknown
@@ -214,11 +214,14 @@ onBeforeUnmount(() => nextTick(restoreFocus))
   right: 0;
   bottom: 0;
   left: auto;
+  // A full-height column: the header and footer stay put and only the body scrolls.
+  display: flex;
   flex-direction: column;
   height: 100%;
   max-width: 100vw;
   max-height: none;
   margin: 0;
+  overflow: hidden;
   background: #fff;
   box-shadow: -8px 0 32px rgb(26 37 46 / 20%);
   color: var(--ui-black);
@@ -272,15 +275,21 @@ onBeforeUnmount(() => nextTick(restoreFocus))
 
 .gs-side-sheet__body {
   flex: 1 1 auto;
+  min-height: 0;
   padding: 12px 24px 24px;
   overflow-y: auto;
 }
 
 .gs-side-sheet__footer {
+  display: flex;
   flex: 0 0 auto;
-  padding: 16px 24px;
-  border-top: 1px solid #eee;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  padding: 14px 24px 18px;
+  border-top: 1px solid #e4e4e4;
   background: #fff;
+  box-shadow: 0 -6px 20px rgb(26 37 46 / 6%);
 }
 
 .gs-side-sheet-enter-active,

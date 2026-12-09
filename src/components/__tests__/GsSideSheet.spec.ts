@@ -198,6 +198,23 @@ describe('GsSideSheet', () => {
     expect(withHeader.emitted('close')).toHaveLength(1)
   })
 
+  it('keeps the header and footer outside the body, which alone holds the default slot', () => {
+    mountSheet(
+      {},
+      {
+        default: Array.from({ length: 40 }, (_, i) => `<p class="line">Line ${i + 1}</p>`).join(''),
+        footer: '<button class="footer-slot">Save</button>',
+      },
+    )
+    // jsdom has no layout: the column is the panel's own children, header, body and footer in that order.
+    const parts = Array.from(panel()!.children).map((child) => child.className)
+    expect(parts).toEqual(['gs-side-sheet__header', 'gs-side-sheet__body', 'gs-side-sheet__footer'])
+    const body = panel()!.querySelector('.gs-side-sheet__body')!
+    expect(body.querySelectorAll('.line')).toHaveLength(40)
+    expect(body.querySelector('.gs-side-sheet__close, .footer-slot')).toBeNull()
+    expect(panel()!.querySelector('.gs-side-sheet__footer .footer-slot')).not.toBeNull()
+  })
+
   it('omits the footer when the slot is empty', () => {
     mountSheet()
     expect(dialog()!.querySelector('.gs-side-sheet__footer')).toBeNull()

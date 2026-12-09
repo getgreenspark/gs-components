@@ -66,6 +66,8 @@ import { GsButton } from '@getgreenspark/gs-components'
 
 Every `vuetify/*` import is external, so the library uses the app's own Vuetify: the app must install `vuetify` (peer `^3.8.9`) and import `vuetify/styles`, and the library's CSS carries only its own `gs-*` styles.
 
+The plugin does not install Vuetify: install your own with `app.use(vuetify)`, before or after `app.use(GsComponents)`.
+
 Known limits of `GsSideSheet`:
 
 - It takes only its own props: `v-dialog` props such as `persistent` are passed through as attributes onto the panel and have no effect.
