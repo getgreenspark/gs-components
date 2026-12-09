@@ -43,11 +43,11 @@ type __VLS_Slots = {
     /** The row under the segments while no amount is picked. */
     empty?(): unknown;
     /** Sits at the end of the field, e.g. a total. */
-    'field-aside'?(props: {
+    "field-aside"?(props: {
         value: number;
     }): unknown;
     /** Sits at the end of the label's row, e.g. a unit switch. */
-    'label-aside'?(): unknown;
+    "label-aside"?(): unknown;
 };
 declare const __VLS_base: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {} & {
     select: (payload: {
