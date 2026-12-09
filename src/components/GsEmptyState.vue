@@ -50,8 +50,8 @@ defineSlots<{
   flex-direction: column;
   align-items: center;
   padding: 32px;
-  border-radius: 12px;
-  background: #f5f5f3;
+  border-radius: var(--border-radius-big);
+  background: var(--gray-light-F1);
   font-family: 'Cabin', sans-serif;
   text-align: center;
 }

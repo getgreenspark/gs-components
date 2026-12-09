@@ -51,8 +51,8 @@ withDefaults(
   gap: 12px 14px;
   padding: 16px;
   border: 1px solid var(--gray-light-E4);
-  border-radius: 14px;
-  background: var(--gray-light-FF);
+  border-radius: var(--border-radius-big);
+  background: var(--ui-white);
   color: var(--ui-black);
   font-family: 'Cabin', sans-serif;
   transition: border-color 0.2s ease-in-out;
@@ -74,7 +74,7 @@ withDefaults(
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #e3f1ea;
+  background: var(--ui-green-soft);
   color: var(--ui-green);
 }
 
