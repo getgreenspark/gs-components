@@ -89,6 +89,7 @@ function pickPreset(preset: GsAmountPreset) {
   if (props.disabled) return
   const toggleOff = isSelected(preset)
   other.value = false
+  edited = false
   const value = toggleOff ? 0 : preset.value
   emit('update:model-value', value)
   if (value > 0) emit('select', { source: 'preset', value })
@@ -113,6 +114,9 @@ watch(
   () => props.modelValue,
   (value) => {
     if (!other.value && value > 0 && !matchesPreset(value)) other.value = true
+    // While the user types, the field is theirs: a parent that rejects the typed value sets the
+    // amount to 0, and clearing the field then would erase what they are correcting.
+    if (other.value && document.activeElement === input.value) return
     if (parse(draft.value) !== value) draft.value = value > 0 ? String(value) : ''
   },
 )
@@ -120,6 +124,7 @@ watch(
 async function toggleOther() {
   if (props.disabled) return
   // A second click clears the custom amount, as a second click on a preset clears it.
+  edited = false
   if (other.value) {
     other.value = false
     draft.value = ''
@@ -137,9 +142,8 @@ function onInput(event: Event) {
   const raw = (event.target as HTMLInputElement).value
   draft.value = raw
   edited = true
-  const value = parse(raw)
-  if (value < 0) return
-  emit('update:model-value', value)
+  // A negative amount is no amount; the field keeps it, and its rules say why.
+  emit('update:model-value', Math.max(parse(raw), 0))
 }
 
 // A custom amount is chosen on Enter or when the field loses focus after an edit, not on each
@@ -253,7 +257,7 @@ function onWheel(event: WheelEvent) {
             :aria-invalid="isValid.value === false ? true : undefined"
             :aria-describedby="isValid.value === false ? messagesId.value : undefined"
             @input="onInput"
-            @keydown.enter="commit"
+            @keydown.enter.prevent="commit"
             @blur="onBlur"
             @wheel="onWheel"
           />

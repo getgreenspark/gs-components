@@ -25,7 +25,6 @@ const meta: Meta<typeof GsAmountPicker> = {
     min: { control: 'number' },
     max: { control: 'number' },
     disabled: { control: 'boolean' },
-    'onUpdate:model-value': { action: 'update:model-value' },
     onSelect: { action: 'select' },
   },
   args: {

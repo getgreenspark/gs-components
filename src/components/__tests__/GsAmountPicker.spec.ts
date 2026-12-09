@@ -285,12 +285,63 @@ describe('GsAmountPicker', () => {
       expect(updates(wrapper)).toEqual([[0]])
     })
 
-    it('does not emit a negative number', async () => {
+    it('emits 0 for a negative number and keeps it in the focused field', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
 
+      field(wrapper).element.focus()
       await type(wrapper, '-4')
+      await wrapper.setProps({ modelValue: 0 })
 
-      expect(updates(wrapper)).toEqual([])
+      expect(updates(wrapper)).toEqual([[0]])
+      expect(field(wrapper).element.value).toBe('-4')
+    })
+
+    it('keeps a typed value the parent rejected while the field has focus', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      field(wrapper).element.focus()
+      await type(wrapper, '1.3')
+      await wrapper.setProps({ modelValue: 0 })
+
+      expect(field(wrapper).element.value).toBe('1.3')
+    })
+
+    it('does not report an untyped amount after a preset was picked and Other reopened', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      field(wrapper).element.focus()
+      await type(wrapper, '7')
+      await buttons(wrapper)[0].trigger('pointerdown')
+      await field(wrapper).trigger('blur')
+      await buttons(wrapper)[0].trigger('click')
+      await wrapper.setProps({ modelValue: presets[0].value })
+      await other(wrapper).trigger('click')
+      await field(wrapper).trigger('blur')
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([[{ source: 'preset', value: presets[0].value }]])
+    })
+
+    it('does not report an untyped amount after Other was cleared and reopened', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '7')
+      await other(wrapper).trigger('click')
+      await wrapper.setProps({ modelValue: 0 })
+      await other(wrapper).trigger('click')
+      await field(wrapper).trigger('blur')
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([])
+    })
+
+    it('stops Enter from submitting a surrounding form', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+      const event = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true })
+
+      field(wrapper).element.dispatchEvent(event)
+
+      expect(event.defaultPrevented).toBe(true)
     })
 
     it('does not report a custom selection on every keystroke', async () => {
