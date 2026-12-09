@@ -6,6 +6,8 @@ import vue from '@vitejs/plugin-vue'
 import dts from 'vite-plugin-dts'
 import vuetify, { transformAssetUrls } from 'vite-plugin-vuetify'
 
+const MDI_ICONSET = 'vuetify/iconsets/mdi'
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -34,16 +36,23 @@ export default defineConfig({
     },
     rollupOptions: {
       treeshake: true,
-      // Every vuetify subpath too, or `vuetify/components` is bundled with its own overlay stack, and menus
-      // and dialogs of the app then no longer stack with a GsSideSheet.
-      external: [/^vuetify(\/.*)?$/, 'vue', '@mdi/font'],
+      // Every vuetify import, not only the bare package: auto-import pulls components from
+      // vuetify/components and their styles from vuetify/lib. Bundling them gives the library its
+      // own overlay stack, so its menus open behind the app's dialogs. The mdi icon set stays
+      // bundled: Vuetify's browser build has no global for it, so the UMD build could not load it.
+      external: (id) =>
+        id === 'vue' || id === '@mdi/font' || (/^vuetify(\/|$)/.test(id) && id !== MDI_ICONSET),
       output: {
-        // The UMD build reads Vuetify from its `Vuetify` global, where every component subpath is `components`.
-        globals: (id: string) => {
+        // Vuetify's browser build puts its components and directives on the Vuetify global.
+        // Rollup also passes the bundle's own name through here: anything else keeps its name.
+        // Rollup handles `undefined` that way, though its type asks for a string.
+        globals: ((id: string): string | undefined => {
+          if (id === 'vue') return 'Vue'
           if (id.startsWith('vuetify/components')) return 'Vuetify.components'
           if (id === 'vuetify/directives') return 'Vuetify.directives'
-          return id === 'vue' ? 'Vue' : 'Vuetify'
-        },
+          if (/^vuetify(\/|$)/.test(id)) return 'Vuetify'
+          return undefined
+        }) as (name: string) => string,
       },
     },
   },

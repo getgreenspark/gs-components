@@ -17,8 +17,11 @@ type __VLS_Props = {
     inputPlaceholder?: string;
     /** Text after the field, e.g. "trees". */
     unitLabel?: string;
+    /** Step of the arrow keys. A typed amount off the step is the caller's to reject, by a rule. */
     step?: number;
+    /** Lowest amount; one below it fails with a message. */
     min?: number;
+    /** Highest amount; one above it fails with a message, after the caller's rules. */
     max?: number;
     /**
      * Rules of the field, checked while it is open. The first message that fails shows under the
@@ -51,13 +54,13 @@ declare const __VLS_base: import('vue').DefineComponent<__VLS_Props, {}, {}, {},
         source: "preset" | "custom";
         value: number;
     }) => any;
-    "update:model-value": (value: number) => any;
+    "update:modelValue": (value: number) => any;
 }, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{
     onSelect?: ((payload: {
         source: "preset" | "custom";
         value: number;
     }) => any) | undefined;
-    "onUpdate:model-value"?: ((value: number) => any) | undefined;
+    "onUpdate:modelValue"?: ((value: number) => any) | undefined;
 }>, {
     label: string;
     disabled: boolean;
