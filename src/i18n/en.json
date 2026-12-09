@@ -12,6 +12,7 @@
   },
   "set_your_own": "Set your own",
   "amount_picker_other": "Other",
+  "amount_picker_amount": "Amount",
   "amount_picker_empty": "Pick an amount",
   "amount_picker_unreadable": "Enter a number, with a point for decimals",
   "copy": "Copy",

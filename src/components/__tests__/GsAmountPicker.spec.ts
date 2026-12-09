@@ -484,6 +484,24 @@ describe('GsAmountPicker', () => {
       expect(selects(wrapper)).toEqual([])
     })
 
+    it('drops the unreadable-text message once a preset replaces the text', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+      const input = field(wrapper)
+      input.element.focus()
+      Object.defineProperty(input.element, 'validity', { value: { badInput: true } })
+      input.element.value = ''
+      await input.trigger('input')
+      await flushPromises()
+
+      await buttons(wrapper)[1].trigger('click')
+      await other(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(field(wrapper).element.value).toBe('2')
+      expect(wrapper.text()).not.toContain('amount_picker_unreadable')
+      expect(field(wrapper).attributes('aria-invalid')).not.toBe('true')
+    })
+
     it('does not report an amount the user typed past while the rules ran', async () => {
       let pass: () => void = () => {}
       const slowRule = () => new Promise<boolean>((resolve) => (pass = () => resolve(true)))
@@ -757,6 +775,13 @@ describe('GsAmountPicker', () => {
       })
     })
 
+    it('names the group and the field "Amount" when no label is given', () => {
+      const wrapper = mountPicker({ modelValue: 3, label: undefined })
+
+      expect(wrapper.find('[role="group"]').attributes('aria-label')).toBe('amount_picker_amount')
+      expect(field(wrapper).attributes('aria-label')).toBe('amount_picker_amount')
+    })
+
     it('names the field after the label by default', () => {
       expect(field(mountPicker({ modelValue: 3 })).attributes('aria-label')).toBe('How many trees?')
     })
@@ -925,6 +950,45 @@ describe('GsAmountPicker', () => {
       await flushPromises()
 
       expect(valid.value).toBe(true)
+    })
+
+    it('fails the form validate() while the field holds text it cannot read', async () => {
+      const form = ref<InstanceType<typeof VForm> | null>(null)
+      const Host = defineComponent({
+        components: { GsAmountPicker, VForm },
+        setup: () => ({ form, value: ref(3), presets }),
+        template: `<v-form ref="form"><GsAmountPicker v-model="value" :presets="presets" label="Trees" /></v-form>`,
+      })
+      const wrapper = mount(Host, { attachTo: document.body, global: { plugins: [vuetify] } })
+      await flushPromises()
+      const input = wrapper.get<HTMLInputElement>('input')
+      input.element.focus()
+      Object.defineProperty(input.element, 'validity', { value: { badInput: true } })
+      input.element.value = ''
+      await input.trigger('input')
+      await flushPromises()
+
+      expect((await form.value!.validate()).valid).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('shows why a negative amount counts as none in a form that validates on blur', async () => {
+      const Host = defineComponent({
+        components: { GsAmountPicker, VForm },
+        setup: () => ({ value: ref(3), presets }),
+        template: `<v-form validate-on="blur"><GsAmountPicker v-model="value" :presets="presets" label="Trees" /></v-form>`,
+      })
+      const wrapper = mount(Host, { attachTo: document.body, global: { plugins: [vuetify] } })
+      await flushPromises()
+      const input = wrapper.get<HTMLInputElement>('input')
+      input.element.focus()
+      input.element.value = '-3'
+      await input.trigger('input')
+      await input.trigger('blur')
+      await flushPromises()
+
+      expect(wrapper.find('.v-messages').text()).not.toBe('')
+      wrapper.unmount()
     })
   })
 

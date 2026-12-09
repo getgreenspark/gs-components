@@ -97,6 +97,7 @@ function pickPreset(preset: GsAmountPreset) {
   other.value = false
   edited = false
   chosenOther = false
+  unreadable.value = false
   const value = toggleOff ? 0 : preset.value
   emit('update:modelValue', value)
   if (value > 0) emit('select', { source: 'preset', value })
@@ -122,6 +123,8 @@ const unreadable = ref(false)
 const inputRules = computed(
   () =>
     [
+      // As a rule too, so a form's validate() and submit agree with the message the field shows.
+      () => !unreadable.value || t.value('amount_picker_unreadable'),
       (value: number) => value >= props.min || t.value('rules.min_value', { limit: props.min }),
       ...props.rules,
       (value: number) =>
@@ -169,6 +172,7 @@ function followParent(value: number) {
   edited = false
   chosenOther = false
   changedWhileFocused = false
+  unreadable.value = false
   other.value = value > 0 && !matchesPreset(value)
   if (parse(draft.value) !== value) draft.value = value > 0 ? String(value) : ''
 }
@@ -188,6 +192,8 @@ async function toggleOther() {
   optionChosen = true
   // A second click clears the custom amount, as a second click on a preset clears it.
   edited = false
+  // Any text the field could not read is replaced, so its error goes with it.
+  unreadable.value = false
   if (other.value) {
     chosenOther = false
     other.value = false
@@ -226,7 +232,12 @@ async function commit() {
   // Once per edit, even when Enter and the blur it causes both commit.
   edited = false
   const value = props.modelValue
-  if (value <= 0) return
+  // No amount to report, but the rules still say why typed text such as "-3" counts as none,
+  // also in a form that validates on blur.
+  if (value <= 0) {
+    await field.value?.validate()
+    return
+  }
   // Show an amount the parent clamped or rounded, so the rules check the amount it holds.
   if (parse(draft.value) !== value) {
     draft.value = String(value)
@@ -296,7 +307,7 @@ function onWheel(event: WheelEvent) {
     <div
       class="gs-amount-picker__options"
       role="group"
-      :aria-label="label"
+      :aria-label="label ?? t('amount_picker_amount')"
       :style="{ gridTemplateColumns: `repeat(${presets.length + 1}, minmax(0, 1fr))` }"
       @pointerdown="onOptionPointerDown"
       @pointercancel="onOptionPointerCancel"
@@ -359,7 +370,7 @@ function onWheel(event: WheelEvent) {
             :max="max"
             :placeholder="inputPlaceholder"
             :disabled="disabled"
-            :aria-label="inputLabel ?? label"
+            :aria-label="inputLabel ?? label ?? t('amount_picker_amount')"
             :aria-invalid="isValid.value === false ? true : undefined"
             :aria-describedby="isValid.value === false ? messagesId.value : undefined"
             @input="onInput"
