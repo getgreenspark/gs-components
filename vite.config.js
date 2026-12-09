@@ -32,11 +32,20 @@ export default defineConfig({
         },
         rollupOptions: {
             treeshake: true,
-            external: ['vue', 'vuetify', '@mdi/font'],
+            // Every vuetify import, not only the bare package: auto-import pulls components from
+            // vuetify/components and their styles from vuetify/lib. Bundling them gives the library its
+            // own overlay stack, so its menus open behind the app's dialogs.
+            external: ['vue', /^vuetify(\/|$)/, '@mdi/font'],
             output: {
-                globals: {
-                    vue: 'Vue',
-                    vuetify: 'Vuetify',
+                // Vuetify's browser build puts its components and directives on the Vuetify global.
+                globals: (id) => {
+                    if (id === 'vue')
+                        return 'Vue';
+                    if (id.startsWith('vuetify/components'))
+                        return 'Vuetify.components';
+                    if (id === 'vuetify/directives')
+                        return 'Vuetify.directives';
+                    return 'Vuetify';
                 },
             },
         },
