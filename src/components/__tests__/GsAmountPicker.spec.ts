@@ -368,6 +368,25 @@ describe('GsAmountPicker', () => {
       expect(field(wrapper).element.value).toBe('-4')
     })
 
+    it('emits 0 for an amount above max and keeps it in the field', async () => {
+      const wrapper = mountPicker({ modelValue: 3, max: 100 })
+
+      await type(wrapper, '500')
+
+      expect(updates(wrapper)).toEqual([[0]])
+      expect(field(wrapper).element.value).toBe('500')
+    })
+
+    it('emits 0 for an amount below a min above 0, and the amount itself at the bounds', async () => {
+      const wrapper = mountPicker({ modelValue: 3, min: 1, max: 100 })
+
+      await type(wrapper, '0.5')
+      await type(wrapper, '1')
+      await type(wrapper, '100')
+
+      expect(updates(wrapper)).toEqual([[0], [1], [100]])
+    })
+
     it('keeps a typed value the parent rejected while the field has focus', async () => {
       const wrapper = mountPicker({ modelValue: 3 })
       await wrapper.setProps({
@@ -796,6 +815,62 @@ describe('GsAmountPicker', () => {
       await flushPromises()
 
       expect(selects(wrapper)).toEqual([[{ source: 'preset', value: presets[0].value }]])
+    })
+
+    // Shift+Tab from the field lands on Other, the last segment; jsdom moves no focus by itself.
+    it('does not report a typed amount when the field is left by keyboard for Other, then Other is pressed', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '7')
+      await field(wrapper).trigger('blur', { relatedTarget: other(wrapper).element })
+      await other(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([])
+      expect(updates(wrapper).at(-1)).toEqual([0])
+    })
+
+    it('reports only the preset when the field is left by keyboard for a preset that is pressed', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '7')
+      await field(wrapper).trigger('blur', { relatedTarget: other(wrapper).element })
+      await other(wrapper).trigger('focusout', { relatedTarget: buttons(wrapper)[0].element })
+      await buttons(wrapper)[0].trigger('click')
+      await buttons(wrapper)[0].trigger('focusout', { relatedTarget: null })
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([[{ source: 'preset', value: presets[0].value }]])
+    })
+
+    it('reports a typed amount once keyboard focus leaves the segments without a press', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '7')
+      await field(wrapper).trigger('blur', { relatedTarget: other(wrapper).element })
+      await other(wrapper).trigger('focusout', { relatedTarget: buttons(wrapper)[2].element })
+      await flushPromises()
+      expect(selects(wrapper)).toEqual([])
+
+      await buttons(wrapper)[2].trigger('focusout', { relatedTarget: null })
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 7 }]])
+    })
+
+    it('keeps the edit open when keyboard focus comes back to the field from a segment', async () => {
+      const wrapper = mountPicker({ modelValue: 3 })
+
+      await type(wrapper, '7')
+      await field(wrapper).trigger('blur', { relatedTarget: other(wrapper).element })
+      await other(wrapper).trigger('focusout', { relatedTarget: field(wrapper).element })
+      await flushPromises()
+      expect(selects(wrapper)).toEqual([])
+
+      await field(wrapper).trigger('blur')
+      await flushPromises()
+
+      expect(selects(wrapper)).toEqual([[{ source: 'custom', value: 7 }]])
     })
 
     it('still reports a typed amount after a press on a segment while the field was not focused', async () => {

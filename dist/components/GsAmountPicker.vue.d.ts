@@ -19,9 +19,12 @@ type __VLS_Props = {
     unitLabel?: string;
     /** Step of the arrow keys. A typed amount off the step is the caller's to reject, by a rule. */
     step?: number;
-    /** Lowest amount; one below it fails with a message. */
+    /** Lowest amount; one typed below it fails with a message and counts as no amount (0). */
     min?: number;
-    /** Highest amount; one above it fails with a message, after the caller's rules. */
+    /**
+     * Highest amount; one typed above it fails with a message, after the caller's rules, and
+     * counts as no amount (0).
+     */
     max?: number;
     /**
      * Rules of the field, checked while it is open. The first message that fails shows under the
