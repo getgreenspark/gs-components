@@ -24,7 +24,14 @@ export default defineConfig({
       processor: 'vue',
       insertTypesEntry: true,
       tsconfigPath: './tsconfig.app.json',
-      include: ['src/components/*.vue', 'src/components/**/*.vue', 'src/*.ts', 'src/plugins/*.ts'],
+      // helpers: index.d.ts and the components' typings import RulesMixin, interfaces and Rule.
+      include: [
+        'src/components/*.vue',
+        'src/components/**/*.vue',
+        'src/*.ts',
+        'src/plugins/*.ts',
+        'src/helpers/*.ts',
+      ],
     }),
   ],
   build: {
@@ -45,13 +52,14 @@ export default defineConfig({
       output: {
         // Vuetify's browser build puts its components and directives on the Vuetify global.
         // Rollup also passes the bundle's own name through here: anything else keeps its name.
-        globals: (id): string | undefined => {
+        // Rollup handles `undefined` that way, though its type asks for a string.
+        globals: ((id: string): string | undefined => {
           if (id === 'vue') return 'Vue'
           if (id.startsWith('vuetify/components')) return 'Vuetify.components'
           if (id === 'vuetify/directives') return 'Vuetify.directives'
           if (/^vuetify(\/|$)/.test(id)) return 'Vuetify'
           return undefined
-        },
+        }) as (name: string) => string,
       },
     },
   },

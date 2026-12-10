@@ -16,6 +16,8 @@ const props = withDefaults(
     modelValue?: string
     categories: GsFilterCategory[]
     variant?: 'dark' | 'light'
+    /** 'small' is a compact 28px bar, e.g. a unit switch beside a label. */
+    size?: 'default' | 'small'
     /** The date or range picked for a date option (`v-model:date`). */
     date?: Date | Date[] | null
     /** The first day the date option's calendar offers. */
@@ -28,6 +30,7 @@ const props = withDefaults(
   }>(),
   {
     variant: 'dark',
+    size: 'default',
     date: null,
     minDate: undefined,
     maxDate: undefined,
@@ -167,7 +170,11 @@ watch(
     :class="[
       'gs-filter',
       `gs-filter--${variant}`,
-      { 'gs-filter--fade-start': canScrollStart, 'gs-filter--fade-end': canScrollEnd },
+      {
+        'gs-filter--small': size === 'small',
+        'gs-filter--fade-start': canScrollStart,
+        'gs-filter--fade-end': canScrollEnd,
+      },
     ]"
     role="group"
     :aria-busy="loading || undefined"
@@ -292,6 +299,23 @@ watch(
     --gs-filter-active-bg: var(--grey-scale-0);
     --gs-filter-active-color: var(--ui-black);
     --gs-filter-active-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+  }
+
+  &--small {
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+
+    .gs-filter__option {
+      padding: 2px 10px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .gs-filter__option--placeholder {
+      min-width: 48px;
+      min-height: 24px;
+    }
   }
 }
 

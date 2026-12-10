@@ -5,19 +5,22 @@ defineOptions({
   name: 'GsTag',
 })
 
-type Color = 'beige' | 'black' | 'pastel-green' | 'grey' | 'emerald-green'
+type Color = 'beige' | 'black' | 'pastel-green' | 'grey' | 'emerald-green' | 'soft-green'
 
 interface Props {
   label: string
   backgroundColor?: Color
   icon?: string
   bold?: boolean
+  /** A fully rounded tag with more padding, e.g. for a row of chips. */
+  pill?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   backgroundColor: 'pastel-green',
   icon: undefined,
   bold: false,
+  pill: false,
 })
 
 const textColor = computed(() => {
@@ -29,6 +32,7 @@ const iconColor = computed(() => {
     case 'black':
       return 'var(--ui-white)'
     case 'grey':
+    case 'soft-green':
       return 'var(--ui-black)'
     default:
       return 'var(--ui-green)'
@@ -44,6 +48,8 @@ const computedBackgroundColor = computed(() => {
       return 'var(--ui-beige)'
     case 'emerald-green':
       return 'var(--ui-emerald-green)'
+    case 'soft-green':
+      return 'var(--ui-green-soft)'
     default:
       return 'var(--project-pastel-green)'
   }
@@ -54,9 +60,9 @@ const computedBackgroundColor = computed(() => {
   <div
     :style="{
       backgroundColor: `${computedBackgroundColor}`,
-      gap: label ? '4px' : '0',
+      gap: label ? (pill ? '6px' : '4px') : '0',
     }"
-    class="gs-tag"
+    :class="['gs-tag', { 'gs-tag--pill': pill }]"
   >
     <v-icon
       v-if="icon && icon.startsWith('mdi')"
@@ -88,6 +94,12 @@ const computedBackgroundColor = computed(() => {
   border-radius: 8px;
   height: 25px;
   width: fit-content;
+}
+
+.gs-tag--pill {
+  height: auto;
+  padding: 6px 12px;
+  border-radius: 999px;
 }
 
 .gs-tag__icon {

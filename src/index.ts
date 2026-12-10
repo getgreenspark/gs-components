@@ -7,6 +7,8 @@ import GsButton from './components/GsButton.vue'
 import GsCopyButton from './components/GsCopyButton.vue'
 import GsCodeBlock from './components/GsCodeBlock.vue'
 import GsColorPicker, { type GsColorMode } from './components/GsColorPicker.vue'
+import GsAmountPicker, { type GsAmountPreset } from './components/GsAmountPicker.vue'
+import GsMediaCard from './components/GsMediaCard.vue'
 import GsFilter, { type GsFilterCategory } from './components/GsFilter.vue'
 import GsTabs, { type TabItem } from './components/GsTabs.vue'
 import GsTag from './components/GsTag.vue'
@@ -41,6 +43,8 @@ declare module 'vue' {
     GsCodeBlock: (typeof import('./components/GsCodeBlock.vue'))['default']
     GsColorPicker: (typeof import('./components/GsColorPicker.vue'))['default']
     GsFilter: (typeof import('./components/GsFilter.vue'))['default']
+    GsMediaCard: (typeof import('./components/GsMediaCard.vue'))['default']
+    GsAmountPicker: (typeof import('./components/GsAmountPicker.vue'))['default']
     GsTabs: (typeof import('./components/GsTabs.vue'))['default']
     GsTag: (typeof import('./components/GsTag.vue'))['default']
     // GsSelect passes every prop, event and slot through to v-select, so it is typed as one.
@@ -63,6 +67,9 @@ export {
   GsAlertBar,
   GsFilter,
   type GsFilterCategory,
+  GsMediaCard,
+  GsAmountPicker,
+  type GsAmountPreset,
   GsCopyButton,
   GsCodeBlock,
   GsColorPicker,
@@ -95,6 +102,8 @@ const components = {
   GsButton,
   GsAlertBar,
   GsFilter,
+  GsMediaCard,
+  GsAmountPicker,
   GsCopyButton,
   GsCodeBlock,
   GsColorPicker,

@@ -49,14 +49,16 @@ import { GsButton } from '@getgreenspark/gs-components'
 
 ## Components
 
-| Component       | Description                                            |
-| --------------- | ------------------------------------------------------ |
-| `GsButton`      | A customizable button component                        |
-| `GsCopyButton`  | Copies text to the clipboard and confirms with a check |
-| `GsCodeBlock`   | Read-only code snippet with a title and a copy button  |
-| `GsColorPicker` | Colour field that opens a picker menu, with `v-model`  |
-| `GsSelect`      | Compact 40px select for filter rows (wraps v-select)   |
-| `GsFilter`      | Segmented filter bar with icons and variants           |
+| Component        | Description                                            |
+| ---------------- | ------------------------------------------------------ |
+| `GsButton`       | A customizable button component                        |
+| `GsCopyButton`   | Copies text to the clipboard and confirms with a check |
+| `GsCodeBlock`    | Read-only code snippet with a title and a copy button  |
+| `GsColorPicker`  | Colour field that opens a picker menu, with `v-model`  |
+| `GsSelect`       | Compact 40px select for filter rows (wraps v-select)   |
+| `GsFilter`       | Segmented filter bar with icons and variants           |
+| `GsMediaCard`    | Card with an image band, title, body and footer slots  |
+| `GsAmountPicker` | Segmented preset amounts with an "Other" number field  |
 
 More components and documentation coming soon.
 
