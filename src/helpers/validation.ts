@@ -1,5 +1,7 @@
 import { Decimal } from 'decimal.js'
-import type { TranslationValue } from '@tolgee/vue'
+// From @tolgee/core, not @tolgee/vue: this module's typings ship in dist, and importing
+// @tolgee/vue there declares Tolgee's global $t in every consumer, over the app's own $t.
+import type { TranslationValue } from '@tolgee/core'
 import tolgee from '@/plugins/tolgee'
 
 export const maxTwoDecimal = (value: number): boolean => {

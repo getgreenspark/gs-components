@@ -24,7 +24,14 @@ export default defineConfig({
       processor: 'vue',
       insertTypesEntry: true,
       tsconfigPath: './tsconfig.app.json',
-      include: ['src/components/*.vue', 'src/components/**/*.vue', 'src/*.ts', 'src/plugins/*.ts'],
+      // helpers: index.d.ts and the components' typings import RulesMixin, interfaces and Rule.
+      include: [
+        'src/components/*.vue',
+        'src/components/**/*.vue',
+        'src/*.ts',
+        'src/plugins/*.ts',
+        'src/helpers/*.ts',
+      ],
     }),
   ],
   build: {

@@ -28,9 +28,12 @@ const props = withDefaults(
     unitLabel?: string
     /** Step of the arrow keys. A typed amount off the step is the caller's to reject, by a rule. */
     step?: number
-    /** Lowest amount; one below it fails with a message. */
+    /** Lowest amount; one typed below it fails with a message and counts as no amount (0). */
     min?: number
-    /** Highest amount; one above it fails with a message, after the caller's rules. */
+    /**
+     * Highest amount; one typed above it fails with a message, after the caller's rules, and
+     * counts as no amount (0).
+     */
     max?: number
     /**
      * Rules of the field, checked while it is open. The first message that fails shows under the
@@ -162,7 +165,7 @@ let changedWhileFocused = false
 // field for a segment picks a preset or clears the amount, so the typed amount was not chosen.
 // Safari does not focus a clicked button, so the blur's relatedTarget cannot tell.
 let pressingOption = false
-// A segment press ended in a click on a preset or on Other.
+// A segment press ended in a click on a preset or on Other, or a keyboard press activated one.
 let optionChosen = false
 
 watch(
@@ -235,8 +238,14 @@ function onInput(event: Event) {
   chosenOther = true
   changedWhileFocused = false
   unreadable.value = target.validity.badInput
-  // A negative amount is no amount; the field keeps it, and its rules say why.
-  emit('update:modelValue', Math.max(parse(raw), 0))
+  // An amount outside min and max is no amount, so a total priced from the model never counts
+  // it; the field keeps the text, and its rules say why.
+  const value = parse(raw)
+  emit('update:modelValue', inRange(value) ? value : 0)
+}
+
+function inRange(value: number) {
+  return value >= props.min && (props.max === undefined || value <= props.max)
 }
 
 async function commit() {
@@ -282,7 +291,19 @@ function leaveField() {
   }
 }
 
-function onBlur() {
+const options = ref<HTMLElement | null>(null)
+// Focus went from the field to a segment by keyboard (Shift+Tab). Pressing that segment picks a
+// preset or clears the amount, as a click does, so the typed amount waits until focus leaves
+// the segment row without a press.
+let leftForSegment = false
+
+function onBlur(event: FocusEvent) {
+  const next = event.relatedTarget
+  if (!pressingOption && next instanceof Node && options.value?.contains(next)) {
+    leftForSegment = true
+    optionChosen = false
+    return
+  }
   if (!pressingOption) return leaveField()
   // The press may still end off the segment (a drag away or a right-click), with no click.
   // The click comes after pointerup in the same task, so check once that task is done.
@@ -294,6 +315,17 @@ function onBlur() {
   // On touch the press has already ended, and its click follows the blur in the same task.
   if (pressEnded) return void afterClick()
   window.addEventListener('pointerup', afterClick, { once: true })
+}
+
+function onOptionsFocusOut(event: FocusEvent) {
+  if (!leftForSegment) return
+  const next = event.relatedTarget
+  // Moving between segments is not leaving the row.
+  if (next instanceof Node && options.value?.contains(next)) return
+  leftForSegment = false
+  // Back in the field, the user is still editing; its next blur commits.
+  if (next === input.value) return
+  if (!optionChosen) leaveField()
 }
 
 // A press that turned into a scroll never blurs the field.
@@ -317,7 +349,9 @@ function onWheel(event: WheelEvent) {
       class="gs-amount-picker__options"
       role="group"
       :aria-label="label || t('amount_picker_amount')"
+      ref="options"
       :style="{ gridTemplateColumns: `repeat(${presets.length + 1}, minmax(0, 1fr))` }"
+      @focusout="onOptionsFocusOut"
       @pointerdown="onOptionPointerDown"
       @pointercancel="onOptionPointerCancel"
     >
