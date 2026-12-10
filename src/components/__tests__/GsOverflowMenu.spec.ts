@@ -306,11 +306,4 @@ describe('GsOverflowMenu', () => {
     await flushPromises()
     expect(status()).toBe('')
   })
-
-  it('does not open when disabled', async () => {
-    const wrapper = mountMenu({ disabled: true })
-    await open(wrapper)
-
-    expect(menu()).toBeNull()
-  })
 })

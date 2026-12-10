@@ -28,10 +28,8 @@ const props = withDefaults(
     label: string
     /** `plain`: a borderless 36px button, for rows. `outlined`: a bordered 48px button beside other buttons. */
     variant?: 'plain' | 'outlined'
-    icon?: string
-    disabled?: boolean
   }>(),
-  { variant: 'plain', icon: 'mdi-dots-vertical', disabled: false },
+  { variant: 'plain' },
 )
 
 const emit = defineEmits<{
@@ -212,7 +210,6 @@ onBeforeUnmount(() => {
     ref="menu"
     :model-value="isOpen"
     :close-on-content-click="false"
-    :disabled="disabled"
     location="bottom end"
     :offset="6"
     @update:model-value="onToggle"
@@ -227,9 +224,8 @@ onBeforeUnmount(() => {
           { 'gs-overflow-menu__button--open': isOpen },
         ]"
         :aria-label="label"
-        :disabled="disabled"
       >
-        <v-icon :icon="icon" size="22" aria-hidden="true" />
+        <v-icon icon="mdi-dots-vertical" size="22" aria-hidden="true" />
       </button>
     </template>
     <div ref="panel" class="gs-overflow-menu" role="menu" :aria-label="label" @keydown="onKeydown">
@@ -286,18 +282,13 @@ onBeforeUnmount(() => {
     outline-offset: 2px;
   }
 
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
   &--plain {
     width: 36px;
     height: 36px;
     border: 0;
     background: transparent;
 
-    &:hover:not(:disabled),
+    &:hover,
     &.gs-overflow-menu__button--open {
       background: var(--gray-light-ED);
     }
@@ -309,7 +300,7 @@ onBeforeUnmount(() => {
     border: 1px solid var(--gray-light-CC);
     background: var(--gray-light-FF);
 
-    &:hover:not(:disabled),
+    &:hover,
     &.gs-overflow-menu__button--open {
       border-color: var(--grey-scale-100);
     }

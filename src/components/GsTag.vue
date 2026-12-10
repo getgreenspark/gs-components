@@ -61,12 +61,11 @@ const iconColor = computed(() => {
     case 'grey':
     case 'soft-green':
       return 'var(--ui-black)'
+    // A status pill's icon takes its text colour.
     case 'soft-red':
-      return '#b3261e'
     case 'status-green':
-      return '#2c6e4f'
     case 'status-grey':
-      return 'var(--grey-scale-100)'
+      return textColor.value
     default:
       return 'var(--ui-green)'
   }

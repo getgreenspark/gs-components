@@ -14,7 +14,6 @@ const meta: Meta<typeof GsOverflowMenu> = {
   argTypes: {
     label: { control: 'text', description: 'Accessible name of the button and the menu.' },
     variant: { control: 'select', options: ['plain', 'outlined'] },
-    disabled: { control: 'boolean' },
     onSelect: { action: 'select' },
     onCopied: { action: 'copied' },
   },

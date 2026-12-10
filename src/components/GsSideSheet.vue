@@ -57,25 +57,13 @@ const props = withDefaults(
 )
 
 // Set on the first open: Vuetify's `eager` would mount the content before the sheet is ever opened.
-const hasOpened = ref(props.modelValue)
+const hasOpened = ref(false)
 // A kept sheet stays in the page once closed: hide its root too, so the closed sheet is not a
 // dialog in the accessibility tree and does not cover the page.
 const isKeptClosed = ref(false)
-watch(
-  () => props.modelValue,
-  (open) => {
-    if (open) {
-      hasOpened.value = true
-      isKeptClosed.value = false
-    }
-  },
-)
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
-  (e: 'close'): void
-  /** The slide-in has ended. */
-  (e: 'afterEnter'): void
   /** The slide-out has ended, and the panel is gone. */
   (e: 'afterLeave'): void
 }>()
@@ -116,7 +104,6 @@ let opener: HTMLElement | null = null
 function close() {
   if (!props.modelValue) return
   emit('update:modelValue', false)
-  emit('close')
 }
 
 function onUpdate(open: boolean) {
@@ -179,6 +166,8 @@ watch(
   () => props.modelValue,
   async (open) => {
     if (open) {
+      hasOpened.value = true
+      isKeptClosed.value = false
       opener = findOpener()
       return
     }
@@ -212,7 +201,6 @@ const onAfterLeave = () => {
     :aria-label="ariaLabel ?? ($slots.header ? title : undefined)"
     v-bind="rootAttrs()"
     @update:model-value="onUpdate"
-    @after-enter="emit('afterEnter')"
     @after-leave="onAfterLeave"
   >
     <div class="gs-side-sheet__header">

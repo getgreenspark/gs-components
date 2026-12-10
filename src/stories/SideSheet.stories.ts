@@ -25,7 +25,6 @@ const meta: Meta<typeof GsSideSheet> = {
     },
     closeLabel: { control: 'text', description: 'Accessible name of the close button.' },
     'onUpdate:modelValue': { action: 'update:modelValue' },
-    onClose: { action: 'close' },
   },
   args: { title: 'Fern & Field', width: 760 },
 }

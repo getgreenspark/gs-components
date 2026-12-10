@@ -128,12 +128,11 @@ describe('GsSideSheet', () => {
     await nextTick()
 
     expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
-    expect(wrapper.emitted('close')).toHaveLength(1)
 
     // The panel is still leaving: another click reports nothing.
     closeButton()?.click()
     await nextTick()
-    expect(wrapper.emitted('close')).toHaveLength(1)
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
 
     await wrapper.setProps({ modelValue: true, closeLabel: 'Schliessen' })
     expect(closeButton()!.getAttribute('aria-label')).toBe('Schliessen')
@@ -148,14 +147,13 @@ describe('GsSideSheet', () => {
     await vi.advanceTimersByTimeAsync(0)
     clickOutside(scrim()!)
     await vi.advanceTimersByTimeAsync(0)
-    expect(wrapper.emitted('close')).toHaveLength(1)
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
     expect(scrim()).not.toBeNull()
     clickOutside(scrim()!)
     await vi.advanceTimersByTimeAsync(0)
     await vi.advanceTimersByTimeAsync(1000)
 
     expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
-    expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
   it('closes once on Escape', async () => {
@@ -168,7 +166,6 @@ describe('GsSideSheet', () => {
     await nextTick()
 
     expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
-    expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
   it('renders the body, header and footer slots, and gives the header slot a close function', async () => {
@@ -195,7 +192,7 @@ describe('GsSideSheet', () => {
     expect(dialog()!.querySelector('h2')).toBeNull()
 
     dialog()!.querySelector<HTMLButtonElement>('.header-slot')!.click()
-    expect(withHeader.emitted('close')).toHaveLength(1)
+    expect(withHeader.emitted('update:modelValue')).toEqual([[false]])
   })
 
   it('keeps the header and footer outside the body, which alone holds the default slot', () => {
@@ -281,18 +278,16 @@ describe('GsSideSheet', () => {
     expect(document.body.querySelectorAll('.gs-side-sheet__footer')).toHaveLength(1)
   })
 
-  it('emits after-enter and after-leave when the slide has ended, rather than passing them to the panel', async () => {
-    const onAfterEnter = vi.fn()
+  it('emits after-leave when the slide-out has ended, rather than passing it to the panel', async () => {
     const onAfterLeave = vi.fn()
-    const wrapper = mountSheet({ modelValue: false, onAfterEnter, onAfterLeave })
+    const wrapper = mountSheet({ modelValue: false, onAfterLeave })
 
     await wrapper.setProps({ modelValue: true })
-    await vi.waitFor(() => expect(onAfterEnter).toHaveBeenCalledTimes(1))
+    await settle()
     expect(onAfterLeave).not.toHaveBeenCalled()
 
     await wrapper.setProps({ modelValue: false })
     await vi.waitFor(() => expect(onAfterLeave).toHaveBeenCalledTimes(1))
-    expect(onAfterEnter).toHaveBeenCalledTimes(1)
   })
 
   it('removes the body once closed, unless keepContent keeps it after the first open', async () => {
@@ -367,11 +362,11 @@ describe('GsSideSheet', () => {
       field.addEventListener('keydown', (event) => event.preventDefault(), { once: true })
       escapeOn(field)
       await settle()
-      expect(wrapper.emitted('close')).toBeUndefined()
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
 
       escapeOn(field)
       await settle()
-      expect(wrapper.emitted('close')).toHaveLength(1)
+      expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
     })
   })
 
@@ -527,8 +522,8 @@ describe('GsSideSheet', () => {
       opener.focus()
       const Host = defineComponent({
         components: { GsSideSheet },
-        setup: () => ({ show: ref(true), open: ref(true) }),
-        template: `<GsSideSheet v-if="show" v-model="open" title="Detail" @close="show = false"><p>Body</p></GsSideSheet>`,
+        setup: () => ({ show: ref(true) }),
+        template: `<GsSideSheet v-if="show" :model-value="true" title="Detail" @update:model-value="show = false"><p>Body</p></GsSideSheet>`,
       })
       const host = mount(Host, { attachTo: document.body, global: mountGlobal })
       mounted.push(host)

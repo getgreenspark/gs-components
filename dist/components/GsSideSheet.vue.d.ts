@@ -17,8 +17,6 @@ declare const __VLS_export: __VLS_WithSlots<import('vue').DefineComponent<{
     keepContent?: boolean;
 }, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {} & {
     "update:modelValue": (value: boolean) => any;
-    close: () => any;
-    afterEnter: () => any;
     afterLeave: () => any;
 }, string, import('vue').PublicProps, Readonly<{
     /** Whether the sheet is open (`v-model`). */
@@ -37,8 +35,6 @@ declare const __VLS_export: __VLS_WithSlots<import('vue').DefineComponent<{
     keepContent?: boolean;
 }> & Readonly<{
     "onUpdate:modelValue"?: ((value: boolean) => any) | undefined;
-    onClose?: (() => any) | undefined;
-    onAfterEnter?: (() => any) | undefined;
     onAfterLeave?: (() => any) | undefined;
 }>, {
     title: string;

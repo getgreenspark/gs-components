@@ -15,8 +15,6 @@ type __VLS_Props = {
     label: string;
     /** `plain`: a borderless 36px button, for rows. `outlined`: a bordered 48px button beside other buttons. */
     variant?: 'plain' | 'outlined';
-    icon?: string;
-    disabled?: boolean;
 };
 declare const __VLS_export: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {} & {
     select: (key: string) => any;
@@ -27,8 +25,6 @@ declare const __VLS_export: import('vue').DefineComponent<__VLS_Props, {}, {}, {
     onCopied?: ((key: string) => any) | undefined;
     "onCopy-error"?: ((key: string, reason: unknown) => any) | undefined;
 }>, {
-    disabled: boolean;
-    icon: string;
     variant: "outlined" | "plain";
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;
 declare const _default: typeof __VLS_export;
