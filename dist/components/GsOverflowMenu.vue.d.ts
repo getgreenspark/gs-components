@@ -14,7 +14,7 @@ type __VLS_Props = {
     /** The accessible name of the button and of the menu, e.g. "More actions for Fern & Field". */
     label: string;
     /** `plain`: a borderless 36px button, for rows. `outlined`: a bordered 48px button beside other buttons. */
-    variant?: 'plain' | 'outlined';
+    variant?: "plain" | "outlined";
     icon?: string;
     disabled?: boolean;
 };

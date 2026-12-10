@@ -1,7 +1,7 @@
 type __VLS_Props = {
     text: string;
-    variant?: 'light' | 'dark';
-    placement?: 'top' | 'bottom' | 'left' | 'right';
+    variant?: "light" | "dark";
+    placement?: "top" | "bottom" | "left" | "right";
     iconSize?: 16 | 20 | 24;
 };
 declare const __VLS_template: () => {
