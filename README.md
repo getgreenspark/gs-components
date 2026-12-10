@@ -15,6 +15,11 @@ or using yarn:
 yarn add @getgreenspark/gs-components
 ```
 
+The app installs its own Vuetify (peer `^3.8.9`) and imports `vuetify/styles`; see [Global Registration](#global-registration).
+
+**Breaking change in 2.0.0:** the plugin no longer installs Vuetify. An app that relied on `app.use(gsComponents)` to set
+Vuetify up must now create its own instance with `createVuetify()` and install it with `app.use(vuetify)`, before or after `app.use(gsComponents)`.
+
 ## Usage
 
 ### Global Registration
@@ -23,12 +28,15 @@ You can register all components globally in your Vue app:
 
 ```ts
 import { createApp } from 'vue'
+import { createVuetify } from 'vuetify'
+import 'vuetify/styles'
 import App from './App.vue'
 
 import gsComponents from '@getgreenspark/gs-components'
 import '@getgreenspark/gs-components/gs-components.css'
 
 const app = createApp(App)
+app.use(createVuetify()) // the app's own Vuetify; the plugin does not install it
 app.use(gsComponents)
 app.mount('#app')
 ```
@@ -49,16 +57,42 @@ import { GsButton } from '@getgreenspark/gs-components'
 
 ## Components
 
-| Component        | Description                                            |
-| ---------------- | ------------------------------------------------------ |
-| `GsButton`       | A customizable button component                        |
-| `GsCopyButton`   | Copies text to the clipboard and confirms with a check |
-| `GsCodeBlock`    | Read-only code snippet with a title and a copy button  |
-| `GsColorPicker`  | Colour field that opens a picker menu, with `v-model`  |
-| `GsSelect`       | Compact 40px select for filter rows (wraps v-select)   |
-| `GsFilter`       | Segmented filter bar with icons and variants           |
-| `GsMediaCard`    | Card with an image band, title, body and footer slots  |
-| `GsAmountPicker` | Segmented preset amounts with an "Other" number field  |
+| Component        | Description                                                   |
+| ---------------- | ------------------------------------------------------------- |
+| `GsButton`       | A customizable button component                               |
+| `GsCopyButton`   | Copies text to the clipboard and confirms with a check        |
+| `GsCodeBlock`    | Read-only code snippet with a title and a copy button         |
+| `GsColorPicker`  | Colour field that opens a picker menu, with `v-model`         |
+| `GsSelect`       | Compact 40px select for filter rows (wraps v-select)          |
+| `GsFilter`       | Segmented filter bar with icons and variants                  |
+| `GsMediaCard`    | Card with an image band, title, body and footer slots         |
+| `GsAmountPicker` | Segmented preset amounts with an "Other" number field         |
+| `GsSideSheet`    | Right-hand modal panel with a scrim, focus trap and `v-model` |
+| `GsEmptyState`   | Centred title, text and actions for a list with nothing in it |
+| `GsOverflowMenu` | "More actions" dots button with a keyboard-accessible menu    |
+| `GsListItem`     | Bordered row: icon, title with a tag, meta lines, trailing    |
+| `GsActionCard`   | Clickable card shell, `outlined` or `tile`, keyboard-operable |
+| `GsLayoutCard`   | Page panel with a title, description, actions and footer      |
+| `GsTag`          | Small label; status pills use the status colours below        |
+
+`GsSideSheet` is a right-anchored Vuetify `v-dialog`, so Vuetify handles its focus trap, Escape, page scroll lock and stacking. It can be opened from a dialog, and menus and dialogs opened from it render above it. The sheet emits `update:modelValue` and `after-leave` (once the slide-out has ended). Its body unmounts once the sheet has closed; pass `keep-content` to keep it mounted (hidden) after the first open, for a control in it whose work outlives the sheet, such as a pop-up it opened and handles the callbacks of. The footer wrapper (and `GsEmptyState`'s illustration and actions wrappers) is left out when its slot renders nothing, such as a `v-if="false"` child; a slot whose content is a component always counts as present, so put the `v-if` on the `<template #footer>` to hide it. `role` and `aria-*` attributes go to the dialog root, the element with the dialog role, and override the sheet's own name. All other extra attributes (`data-testid`, `id`, `style`, listeners) go on the visible panel, and `class` and `content-class` are added to the panel's own class.
+
+Every `vuetify/*` import is external, so the library uses the app's own Vuetify: the app must install `vuetify` (peer `^3.8.9`) and import `vuetify/styles`, and the library's CSS carries only its own `gs-*` styles.
+
+Known limits of `GsSideSheet`:
+
+- It takes only its own props: `v-dialog` props such as `persistent` are passed through as attributes onto the panel and have no effect.
+- When one sheet closes and another opens in the same tick, focus returns to the first sheet's opener, not into the new sheet.
+- The close button's default label is the `close` translation key, which the app's translations must define, or pass `close-label`.
+- It reads `document` during setup, so it does not render on the server.
+
+`GsTag` status pills: pass `pill` and `bold` with `background-color` `status-green` (active, running), `soft-red` (an error the user must act on, such as Re-authenticate) or `status-grey` (paused, disabled, ended), so a status looks the same everywhere. `size="small"` draws a 12px tag for a note inside a tile, such as "1 connected".
+
+`GsOverflowMenu` takes `items` (`{ key, label, description?, icon?, danger?, copyText? }`) and a required `label`, the accessible name of the button and the menu. Choosing an item closes the menu, returns focus to the button and emits `select(key)`. An item with `copyText` copies that text instead: it says Copied (or Copy failed) in place for two seconds, the menu stays open, and it emits `copied(key)` or `copy-error(key, reason)`. A line goes above the first `danger` item. Enter and Space choose the focused item, as a click does; arrow keys, Home and End move between items; Escape closes. `variant` is `plain` (36px, for rows) or `outlined` (48px, beside other buttons). Extra attributes such as `data-testid` go on the button, and each item carries `data-key`.
+
+`GsListItem` holds no logic: an `icon` in a soft green circle (or the `leading` slot), the `title` (or the `title` slot), a `tag` slot beside it, meta lines in the default slot, and a `trailing` slot for pills, switches and a menu. The leading, meta and trailing wrappers are left out when their slot renders nothing, as for `GsSideSheet`'s footer. The root is `position: relative` and the trailing slot sits above it, so a button in the `title` slot can stretch its click area over the row with `::after`. `interactive` turns the border green on hover.
+
+`GsActionCard` is a `role="button"` card that is in the tab order and acts on Enter and Space. `variant="tile"` draws an off-white tile with the app's 8px corners whose border alone turns green on hover; `tone="danger"` draws its border red.
 
 More components and documentation coming soon.
 

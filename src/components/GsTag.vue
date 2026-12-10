@@ -5,15 +5,30 @@ defineOptions({
   name: 'GsTag',
 })
 
-type Color = 'beige' | 'black' | 'pastel-green' | 'grey' | 'emerald-green' | 'soft-green'
+type Color =
+  | 'beige'
+  | 'black'
+  | 'pastel-green'
+  | 'grey'
+  | 'emerald-green'
+  | 'soft-green'
+  | 'soft-red'
+  | 'status-green'
+  | 'status-grey'
 
 interface Props {
   label: string
+  /**
+   * The tag's colour. A status pill uses `status-green` (active, running), `soft-red` (an error the
+   * user must act on) or `status-grey` (paused, disabled, ended), with `pill` and `bold`.
+   */
   backgroundColor?: Color
   icon?: string
   bold?: boolean
   /** A fully rounded tag with more padding, e.g. for a row of chips. */
   pill?: boolean
+  /** `small`: 12px text and tight padding, e.g. a note inside a tile. */
+  size?: 'default' | 'small'
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -21,10 +36,22 @@ const props = withDefaults(defineProps<Props>(), {
   icon: undefined,
   bold: false,
   pill: false,
+  size: 'default',
 })
 
 const textColor = computed(() => {
-  return props.backgroundColor === 'black' ? 'var(--ui-white)' : 'var(--ui-black)'
+  switch (props.backgroundColor) {
+    case 'black':
+      return 'var(--ui-white)'
+    case 'soft-red':
+      return '#b3261e'
+    case 'status-green':
+      return '#2c6e4f'
+    case 'status-grey':
+      return 'var(--grey-scale-100)'
+    default:
+      return 'var(--ui-black)'
+  }
 })
 
 const iconColor = computed(() => {
@@ -34,6 +61,11 @@ const iconColor = computed(() => {
     case 'grey':
     case 'soft-green':
       return 'var(--ui-black)'
+    // A status pill's icon takes its text colour.
+    case 'soft-red':
+    case 'status-green':
+    case 'status-grey':
+      return textColor.value
     default:
       return 'var(--ui-green)'
   }
@@ -50,6 +82,12 @@ const computedBackgroundColor = computed(() => {
       return 'var(--ui-emerald-green)'
     case 'soft-green':
       return 'var(--ui-green-soft)'
+    case 'soft-red':
+      return 'var(--ui-red-soft)'
+    case 'status-green':
+      return '#e3f1ea'
+    case 'status-grey':
+      return 'var(--gray-light-ED)'
     default:
       return 'var(--project-pastel-green)'
   }
@@ -62,7 +100,7 @@ const computedBackgroundColor = computed(() => {
       backgroundColor: `${computedBackgroundColor}`,
       gap: label ? (pill ? '6px' : '4px') : '0',
     }"
-    :class="['gs-tag', { 'gs-tag--pill': pill }]"
+    :class="['gs-tag', { 'gs-tag--pill': pill, 'gs-tag--small': size === 'small' }]"
   >
     <v-icon
       v-if="icon && icon.startsWith('mdi')"
@@ -100,6 +138,16 @@ const computedBackgroundColor = computed(() => {
   height: auto;
   padding: 6px 12px;
   border-radius: 999px;
+}
+
+.gs-tag--small {
+  height: auto;
+  padding: 2px 8px;
+
+  .gs-tag__label {
+    font-size: 12px;
+    line-height: 16px;
+  }
 }
 
 .gs-tag__icon {

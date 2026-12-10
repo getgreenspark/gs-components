@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed } from 'vue'
+import { computed, mergeProps, ref } from 'vue'
 
 const props = defineProps<{
   text: string
@@ -12,25 +12,61 @@ const variantClass = computed(() =>
   props.variant === 'light' ? 'gs-tooltip--light' : 'gs-tooltip--dark',
 )
 const tooltipLocation = computed(() => props.placement || 'top')
+
+const isOpen = ref(false)
+// A click on an activator of the caller's acts on what it opens, such as a side sheet: the tooltip, drawn
+// above sheets and dialogs, closes and stays closed until the pointer or focus leaves the activator.
+let closedByClick = false
+
+function onUpdate(open: boolean): void {
+  if (open && closedByClick) return
+  isOpen.value = open
+}
+
+// A finger or pen cannot hover, so a tap on an activator that is not itself an action, nor inside one,
+// shows or hides the text instead. A tap on an action keeps the click behaviour above.
+let pointerType = ''
+const ACTION = 'button, a[href], [role="button"]'
+
+const activatorProps = (tooltipProps: Record<string, unknown>): Record<string, unknown> =>
+  mergeProps(tooltipProps, {
+    onPointerdown: (event: PointerEvent) => (pointerType = event.pointerType),
+    onClick: (event: MouseEvent) => {
+      const tapped = pointerType === 'touch' || pointerType === 'pen'
+      pointerType = ''
+      if (tapped && !(event.currentTarget as HTMLElement | null)?.closest(ACTION)) {
+        isOpen.value = !isOpen.value
+        return
+      }
+      closedByClick = true
+      isOpen.value = false
+    },
+    onMouseleave: () => (closedByClick = false),
+    onBlur: () => (closedByClick = false),
+  })
 </script>
 
 <template>
   <div class="gs-tooltip">
+    <!-- Vuetify keeps tooltips out of its overlay stack, so the z-index must clear dialogs and side sheets (2400). -->
+    <!-- Only the default info icon opens the tooltip on a mouse click: that is all its click does. A tap opens any activator that is not an action. -->
     <v-tooltip
+      :model-value="isOpen"
       :class="[variantClass]"
       :interactive="true"
       :location="tooltipLocation"
-      :open-on-click="true"
+      :open-on-click="!$slots.activator"
       close-delay="100"
       height="auto"
       max-width="250px"
       open-delay="100"
       width="auto"
-      z-index="2"
+      z-index="2500"
+      @update:model-value="onUpdate"
     >
       <template #activator="{ props }">
         <template v-if="$slots.activator">
-          <slot :props="props" name="activator" />
+          <slot :props="activatorProps(props)" name="activator" />
         </template>
         <template v-else>
           <div class="gs-tooltip__icon-wrapper" v-bind="props">

@@ -14,6 +14,7 @@
   "amount_picker_other": "Other",
   "amount_picker_amount": "Amount",
   "amount_picker_empty": "Pick an amount",
+  "close": "Close",
   "amount_picker_unreadable": "Enter a number, with a point for decimals",
   "copy": "Copy",
   "copied": "Copied",
