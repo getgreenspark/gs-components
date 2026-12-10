@@ -1,4 +1,4 @@
-import { TranslationValue } from '@tolgee/vue';
+import { TranslationValue } from '@tolgee/core';
 export declare const maxTwoDecimal: (value: number) => boolean;
 export declare const positiveInteger: (value: number) => boolean | TranslationValue;
 export declare const maxlength: (maxLength?: number) => <Type>(value: string | Array<Type>) => boolean | TranslationValue;
