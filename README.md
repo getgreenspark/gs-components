@@ -19,6 +19,8 @@ The app installs its own Vuetify (peer `^3.8.9`) and imports `vuetify/styles`; s
 
 **Breaking change in 2.0.0:** the plugin no longer installs Vuetify. An app that relied on `app.use(gsComponents)` to set
 Vuetify up must now create its own instance with `createVuetify()` and install it with `app.use(vuetify)`, before or after `app.use(gsComponents)`.
+That Vuetify must also provide what the library's components use: the class-based `mdi` icon set (`vuetify/iconsets/mdi`,
+not `mdi-svg`) with the `@mdi/font` CSS, for icon names such as `mdi-close`, and a theme colour `green` (`#3B755F`).
 
 ## Usage
 
@@ -29,14 +31,26 @@ You can register all components globally in your Vue app:
 ```ts
 import { createApp } from 'vue'
 import { createVuetify } from 'vuetify'
+import { aliases, mdi } from 'vuetify/iconsets/mdi'
 import 'vuetify/styles'
+import '@mdi/font/css/materialdesignicons.css'
 import App from './App.vue'
 
 import gsComponents from '@getgreenspark/gs-components'
 import '@getgreenspark/gs-components/gs-components.css'
 
 const app = createApp(App)
-app.use(createVuetify()) // the app's own Vuetify; the plugin does not install it
+// The app's own Vuetify; the plugin does not install it. The library needs the class-based mdi icons
+// and a `green` theme colour.
+app.use(
+  createVuetify({
+    icons: { defaultSet: 'mdi', aliases, sets: { mdi } },
+    theme: {
+      defaultTheme: 'greenspark',
+      themes: { greenspark: { dark: false, colors: { green: '#3B755F' } } },
+    },
+  }),
+)
 app.use(gsComponents)
 app.mount('#app')
 ```

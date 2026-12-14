@@ -119,11 +119,14 @@ function onPanelKeydown(event: KeyboardEvent) {
 
 // A menu item goes away with its menu, so the opener is then the menu's activator, which points at the
 // menu with `aria-controls` (Vuetify gives the menu overlay that id). Only a Vuetify menu does this.
-// With no focus, as after a mouse click in Safari, the opener is the control that was pressed.
+// With no focus, as after a mouse click in Safari, the opener is the control that was pressed. So it is
+// when Safari focused a container of that control instead, such as a dialog's content (tabindex -1).
 function findOpener() {
   const focused = document.activeElement
   const recentPress = Date.now() - pressedAt < PRESS_MS ? pressed : null
-  const source = !focused || focused === document.body ? recentPress : focused
+  const focusedHoldsPress =
+    !!recentPress && !!focused && focused !== recentPress && focused.contains(recentPress)
+  const source = !focused || focused === document.body || focusedHoldsPress ? recentPress : focused
   pressed = null
   if (!(source instanceof HTMLElement) || !source.isConnected) return null
   const overlay = source.closest('.v-overlay')

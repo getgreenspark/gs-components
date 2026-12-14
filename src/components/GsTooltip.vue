@@ -23,10 +23,11 @@ function onUpdate(open: boolean): void {
   isOpen.value = open
 }
 
-// A finger or pen cannot hover, so a tap on an activator that is not itself an action, nor inside one,
-// shows or hides the text instead. A tap on an action keeps the click behaviour above.
+// A finger or pen cannot hover, so a tap that lands on no action (not the activator, a control inside it,
+// nor one around it) shows or hides the text instead. A tap on an action keeps the click behaviour above.
 let pointerType = ''
-const ACTION = 'button, a[href], [role="button"]'
+const ACTION =
+  'button, a[href], input, label, [role="button"], [role="radio"], [role="checkbox"], [role="switch"]'
 
 const activatorProps = (tooltipProps: Record<string, unknown>): Record<string, unknown> =>
   mergeProps(tooltipProps, {
@@ -34,7 +35,9 @@ const activatorProps = (tooltipProps: Record<string, unknown>): Record<string, u
     onClick: (event: MouseEvent) => {
       const tapped = pointerType === 'touch' || pointerType === 'pen'
       pointerType = ''
-      if (tapped && !(event.currentTarget as HTMLElement | null)?.closest(ACTION)) {
+      // From the tapped element up: a control inside the activator, the activator, or an action around it.
+      const tappedEl = event.target instanceof Element ? event.target : event.currentTarget
+      if (tapped && !(tappedEl as Element | null)?.closest(ACTION)) {
         isOpen.value = !isOpen.value
         return
       }

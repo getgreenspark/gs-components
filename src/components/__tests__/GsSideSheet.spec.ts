@@ -462,6 +462,25 @@ describe('GsSideSheet', () => {
       expect(document.activeElement).toBe(opener)
     })
 
+    it('returns to the pressed control when Safari focused a container of it instead', async () => {
+      const container = document.createElement('div')
+      container.tabIndex = -1
+      const opener = document.createElement('button')
+      container.appendChild(opener)
+      document.body.appendChild(container)
+      // Safari: the press focuses the nearest focusable ancestor, such as a dialog's content.
+      opener.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+      container.focus()
+
+      const wrapper = mountSheet({ modelValue: false })
+      await wrapper.setProps({ modelValue: true })
+      await settle()
+      await wrapper.setProps({ modelValue: false })
+      await settle()
+
+      expect(document.activeElement).toBe(opener)
+    })
+
     it('does not return to a control pressed long before the sheet opened from code', async () => {
       const pressedEarlier = document.createElement('button')
       document.body.appendChild(pressedEarlier)

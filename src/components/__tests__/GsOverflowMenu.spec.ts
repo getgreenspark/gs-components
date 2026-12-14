@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import vuetify from '@/plugins/vuetify'
 
 import GsOverflowMenu, { type OverflowMenuItem } from '../GsOverflowMenu.vue'
+import GsSideSheet from '../GsSideSheet.vue'
 
 vi.mock('@tolgee/vue', () => {
   const strings: Record<string, string> = { copied: 'Copied', copy_failed: 'Copy failed' }
@@ -275,6 +276,28 @@ describe('GsOverflowMenu', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
     expect(wrapper.get('button').attributes('aria-expanded')).toBe('true')
     expect(menu()).not.toBeNull()
+  })
+
+  it('moves focus into the menu when it opens inside a side sheet, past the sheet focus trap', async () => {
+    const wrapper = mount(
+      {
+        components: { GsOverflowMenu, GsSideSheet },
+        setup: () => ({ items }),
+        template: `<gs-side-sheet :model-value="true" title="Fern & Field">
+          <gs-overflow-menu class="in-sheet" :items="items" label="More actions" />
+        </gs-side-sheet>`,
+      },
+      { attachTo: document.body, global: { plugins: [vuetify], stubs: { transition: false } } },
+    )
+    mounted.push(wrapper)
+    await settle()
+    const button = document.body.querySelector<HTMLButtonElement>('.in-sheet')!
+    button.focus()
+
+    button.click()
+    await settle()
+
+    expect(document.activeElement).toBe(item('copy_id'))
   })
 
   it('does not let an earlier copy clear the announcement of a later one', async () => {

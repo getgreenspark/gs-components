@@ -80,8 +80,14 @@ function focusIsLost(): boolean {
 function onToggle(open: boolean): void {
   isOpen.value = open
   if (open) {
-    // Focus moves into the menu as it opens, as for any menu button.
-    void nextTick(() => menuItems()[0]?.focus())
+    // Focus moves into the menu as it opens, as for any menu button. Not at nextTick: Vuetify marks the
+    // menu as the top overlay in a timeout, and until then a dialog or side sheet the menu sits in still
+    // traps focus and pulls it back. Two timeouts, as Vuetify's own menu waits before focusing an item.
+    setTimeout(() =>
+      setTimeout(() => {
+        if (isOpen.value && !unmounted) menuItems()[0]?.focus()
+      }),
+    )
     return
   }
   // Closed from inside (Escape, Tab, a click outside while an item had focus), or by Escape wherever focus

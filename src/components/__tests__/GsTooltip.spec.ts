@@ -134,6 +134,39 @@ describe('GsTooltip', () => {
     expect(shownText()).toBeNull()
   })
 
+  it('stays closed on a tap on a control inside its activator, such as a switch', async () => {
+    const wrapper = mountTooltip({
+      activator: `<template #activator="{ props }">
+        <span class="wrap" v-bind="props"><input type="checkbox" class="switch" /></span>
+      </template>`,
+    })
+    const control = wrapper.get('.switch')
+
+    await control.trigger('pointerdown', { pointerType: 'touch' })
+    await control.trigger('click')
+    await settle()
+    expect(shownText()).toBeNull()
+  })
+
+  it('stays closed on a tap on an activator inside a radio card', async () => {
+    const wrapper = mount(
+      {
+        components: { GsTooltip },
+        template: `<div role="radio" aria-checked="false"><gs-tooltip text="Order automation">
+          <template #activator="{ props }"><span class="kind" v-bind="props">K</span></template>
+        </gs-tooltip></div>`,
+      },
+      { attachTo: document.body, global: { plugins: [vuetify], stubs: { transition: false } } },
+    )
+    mounted.push(wrapper)
+    const kind = wrapper.get('.kind')
+
+    await kind.trigger('pointerdown', { pointerType: 'touch' })
+    await kind.trigger('click')
+    await settle()
+    expect(shownText()).toBeNull()
+  })
+
   it('lets a click on its activator reach the elements around it', async () => {
     const onCardClick = vi.fn()
     const wrapper = mount(

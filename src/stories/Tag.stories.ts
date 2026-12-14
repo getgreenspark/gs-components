@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import '@mdi/font/css/materialdesignicons.min.css'
 import GsTag from '@/components/GsTag.vue'
 
 const colorOptions = [
