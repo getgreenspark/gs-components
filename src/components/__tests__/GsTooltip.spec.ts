@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { VDialog } from 'vuetify/components'
 import vuetify from '@/plugins/vuetify'
 
 import GsTooltip from '../GsTooltip.vue'
@@ -58,33 +59,60 @@ describe('GsTooltip', () => {
     document.body.innerHTML = ''
   })
 
-  it('opens on hover and closes when its activator is clicked, so it does not cover what the click opened', async () => {
-    const wrapper = mountTooltip(buttonActivator)
+  it('leaves a mouse click on its activator to the activator: the click bubbles and the tooltip stays', async () => {
+    const onParentClick = vi.fn()
+    const wrapper = mount(
+      {
+        components: { GsTooltip },
+        template: `<div @click="onParentClick"><GsTooltip text="Order automation">
+          <template #activator="{ props }">
+            <button type="button" class="opener" v-bind="props">Open</button>
+          </template>
+        </GsTooltip></div>`,
+        setup: () => ({ onParentClick }),
+      },
+      { attachTo: document.body, global: { plugins: [vuetify], stubs: { transition: false } } },
+    )
+    mounted.push(wrapper)
     const opener = wrapper.get('.opener')
 
     await opener.trigger('mouseenter')
     await settle()
-    expect(shownText()).toBe('Order automation')
-
     await opener.trigger('click')
     await settle()
-    expect(shownText()).toBeNull()
+
+    expect(onParentClick).toHaveBeenCalledTimes(1)
+    expect(shownText()).toBe('Order automation')
   })
 
-  it('stays closed after a click while the pointer is still on the activator, and opens again after it leaves', async () => {
-    const wrapper = mountTooltip(buttonActivator)
-    const opener = wrapper.get('.opener')
-
-    // A click before the hover delay is up: the delayed open does not bring the tooltip back.
-    await opener.trigger('mouseenter')
-    await opener.trigger('click')
+  it('draws at its own low z-index outside overlays, and above a dialog it opens in', async () => {
+    const outside = mountTooltip(buttonActivator)
+    await outside.get('.opener').trigger('mouseenter')
     await settle()
-    expect(shownText()).toBeNull()
+    const overlay = () =>
+      Array.from(document.body.querySelectorAll<HTMLElement>('.v-tooltip')).at(-1) ?? null
+    expect(overlay()?.style.zIndex).toBe('2')
+    outside.unmount()
+    mounted.splice(0)
 
-    await opener.trigger('mouseleave')
-    await opener.trigger('mouseenter')
+    const inDialog = mount(
+      {
+        components: { GsTooltip, VDialog },
+        template: `<v-dialog :model-value="true"><GsTooltip text="Order automation">
+          <template #activator="{ props }">
+            <button type="button" class="opener" v-bind="props">Open</button>
+          </template>
+        </GsTooltip></v-dialog>`,
+      },
+      { attachTo: document.body, global: { plugins: [vuetify], stubs: { transition: false } } },
+    )
+    mounted.push(inDialog)
     await settle()
-    expect(shownText()).toBe('Order automation')
+    document.body.querySelector<HTMLElement>('.opener')?.dispatchEvent(new MouseEvent('mouseenter'))
+    await settle()
+    const dialogZ = Number(document.body.querySelector<HTMLElement>('.v-dialog')?.style.zIndex)
+    expect(dialogZ).toBeGreaterThan(2)
+    expect(Number(overlay()?.style.zIndex)).toBeGreaterThan(dialogZ)
   })
 
   it.each(['touch', 'pen'])(

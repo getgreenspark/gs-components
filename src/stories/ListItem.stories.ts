@@ -38,7 +38,7 @@ export const Default: Story = {
     template: `
       <GsListItem v-bind="args">
         <template #tag>
-          <GsTag label="Active" background-color="status-green" pill bold />
+          <GsTag label="Active" status="active" />
         </template>
         <span>Per order · All orders</span>
         <span>From 9 Dec 2026 · No end date</span>

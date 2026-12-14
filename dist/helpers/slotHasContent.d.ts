@@ -6,8 +6,12 @@ import { FunctionalComponent, VNode } from 'vue';
  * slot, put the `v-if` on the `<template #slot>`.
  */
 export declare function slotHasContent(nodes: VNode[] | undefined): boolean;
-/** Renders vnodes a slot already produced, so that the slot is called once per render, not twice. */
-export declare const SlotNodes: FunctionalComponent<{
+/**
+ * A wrapper `div` around vnodes a slot already rendered, left out when they show nothing (see
+ * `slotHasContent`), so the slot is called once per render. Its own default slot is the fallback,
+ * shown in the wrapper when `nodes` show nothing. Classes and other attributes go on the `div`.
+ */
+export declare const SlotBox: FunctionalComponent<{
     nodes?: VNode[];
 }>;
 //# sourceMappingURL=slotHasContent.d.ts.map

@@ -1,5 +1,3 @@
-import { type App } from 'vue'
-
 import './assets/style/variables.css'
 
 import GsAlertBar from './components/GsAlertBar.vue'
@@ -23,7 +21,7 @@ import GsActionButton from './components/GsActionButton.vue'
 import type { ActionButtonItem } from './components/GsActionButton.vue'
 import GsActionCard from './components/GsActionCard.vue'
 import GsTooltip from './components/GsTooltip.vue'
-import GsOverflowMenu, { type OverflowMenuItem } from './components/GsOverflowMenu.vue'
+import GsOverflowMenu from './components/GsOverflowMenu.vue'
 import GsListItem from './components/GsListItem.vue'
 import GsPresetInput from './components/GsPresetInput.vue'
 import GsSimpleTable from './components/GsSimpleTable.vue'
@@ -31,14 +29,14 @@ import type { SimpleTableColumn, SimpleTableItem } from './helpers/interfaces'
 import GsLayoutCard from './components/GsLayoutCard.vue'
 import type {
   GsEmptyStateTitleTag,
+  GsOverflowMenuItem,
+  GsTagStatus,
   GsLayoutCardContentGap,
   GsLayoutCardPadding,
   GsLayoutCardTitleSize,
   GsLayoutCardTitleTag,
   GsLayoutCardVariant,
 } from './helpers/interfaces'
-
-import { registerPlugins } from './plugins'
 
 declare module 'vue' {
   export interface GlobalComponents {
@@ -99,7 +97,8 @@ export {
   GsActionCard,
   GsTooltip,
   GsOverflowMenu,
-  type OverflowMenuItem,
+  type GsOverflowMenuItem,
+  type GsTagStatus,
   GsListItem,
   GsPresetInput,
   GsSimpleTable,
@@ -144,8 +143,9 @@ const components = {
 const GsComponents = {
   // App is loosely typed so consumers resolve against their own vue peer,
   // avoiding Plugin identity mismatches when the library is file-linked.
+  // It installs no plugin: the app brings its own Vuetify, and the components translate their strings
+  // with the library's own Tolgee instance, so an app's own Tolgee stays its own.
   install(app: { component: (name: string, component: unknown) => unknown }) {
-    registerPlugins(app as App)
     for (const [name, component] of Object.entries(components)) {
       app.component(name, component)
     }

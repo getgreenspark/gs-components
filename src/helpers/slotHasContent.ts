@@ -1,4 +1,4 @@
-import { Comment, Fragment, Text, type FunctionalComponent, type VNode } from 'vue'
+import { Comment, Fragment, Text, h, type FunctionalComponent, type VNode } from 'vue'
 
 /**
  * Whether the vnodes a slot rendered show anything. A slot whose content is all `v-if="false"` still
@@ -15,6 +15,13 @@ export function slotHasContent(nodes: VNode[] | undefined): boolean {
   })
 }
 
-/** Renders vnodes a slot already produced, so that the slot is called once per render, not twice. */
-export const SlotNodes: FunctionalComponent<{ nodes?: VNode[] }> = (props) => props.nodes ?? []
-SlotNodes.props = ['nodes']
+/**
+ * A wrapper `div` around vnodes a slot already rendered, left out when they show nothing (see
+ * `slotHasContent`), so the slot is called once per render. Its own default slot is the fallback,
+ * shown in the wrapper when `nodes` show nothing. Classes and other attributes go on the `div`.
+ */
+export const SlotBox: FunctionalComponent<{ nodes?: VNode[] }> = (props, { slots }) => {
+  const nodes = slotHasContent(props.nodes) ? props.nodes : slots.default?.()
+  return slotHasContent(nodes) ? h('div', null, nodes) : null
+}
+SlotBox.props = ['nodes']

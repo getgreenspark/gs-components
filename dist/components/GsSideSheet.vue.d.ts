@@ -10,11 +10,6 @@ declare const __VLS_export: __VLS_WithSlots<import('vue').DefineComponent<{
     ariaLabel?: string;
     /** Accessible name of the close button. */
     closeLabel?: string;
-    /**
-     * Keeps the body mounted (hidden) once the sheet has opened, so work a control in it started, such as a
-     * pop-up whose callbacks the control handles, outlives the sheet closing.
-     */
-    keepContent?: boolean;
 }, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {} & {
     "update:modelValue": (value: boolean) => any;
     afterLeave: () => any;
@@ -28,11 +23,6 @@ declare const __VLS_export: __VLS_WithSlots<import('vue').DefineComponent<{
     ariaLabel?: string;
     /** Accessible name of the close button. */
     closeLabel?: string;
-    /**
-     * Keeps the body mounted (hidden) once the sheet has opened, so work a control in it started, such as a
-     * pop-up whose callbacks the control handles, outlives the sheet closing.
-     */
-    keepContent?: boolean;
 }> & Readonly<{
     "onUpdate:modelValue"?: ((value: boolean) => any) | undefined;
     onAfterLeave?: (() => any) | undefined;
@@ -41,7 +31,6 @@ declare const __VLS_export: __VLS_WithSlots<import('vue').DefineComponent<{
     width: string | number;
     ariaLabel: string;
     closeLabel: string;
-    keepContent: boolean;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>, {
     /** Replaces the title; the close button stays at the end of the row. */
     header?(props: {

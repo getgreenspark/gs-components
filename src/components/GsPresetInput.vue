@@ -3,10 +3,10 @@ import GsActionCard from './GsActionCard.vue'
 import GsInput from './GsInput.vue'
 import GsTooltip from './GsTooltip.vue'
 import { computed, onMounted, ref } from 'vue'
-import { useTranslate } from '@tolgee/vue'
+import { useLibraryTranslate } from '@/helpers/translate'
 import type { Rule } from '@/helpers/validation.ts'
 
-const { t } = useTranslate()
+const { t } = useLibraryTranslate()
 
 interface Preset {
   label: string

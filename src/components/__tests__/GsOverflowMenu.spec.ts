@@ -4,12 +4,15 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { computed } from 'vue'
 import vuetify from '@/plugins/vuetify'
 
-import GsOverflowMenu, { type OverflowMenuItem } from '../GsOverflowMenu.vue'
+import GsOverflowMenu from '../GsOverflowMenu.vue'
+import type { GsOverflowMenuItem } from '@/helpers/interfaces'
 import GsSideSheet from '../GsSideSheet.vue'
 
-vi.mock('@tolgee/vue', () => {
+vi.mock('@/helpers/translate', () => {
   const strings: Record<string, string> = { copied: 'Copied', copy_failed: 'Copy failed' }
-  return { useTranslate: () => ({ t: computed(() => (key: string) => strings[key] ?? key) }) }
+  return {
+    useLibraryTranslate: () => ({ t: computed(() => (key: string) => strings[key] ?? key) }),
+  }
 })
 
 // jsdom has neither; Vuetify's overlay positioning reads them when the menu opens.
@@ -23,7 +26,7 @@ vi.stubGlobal(
   },
 )
 
-const items: OverflowMenuItem[] = [
+const items: GsOverflowMenuItem[] = [
   { key: 'copy_id', label: 'Copy integration ID', description: 'int_a3f9', copyText: 'int_a3f9' },
   { key: 'rename', label: 'Rename', icon: 'mdi-pencil-outline' },
   { key: 'delete', label: 'Delete integration', danger: true },
@@ -245,20 +248,23 @@ describe('GsOverflowMenu', () => {
     expect(item('copy_id').getAttribute('aria-label')).toBe('Copy integration ID int_a3f9')
   })
 
-  it('acts on the focused item on Enter, as a click does', async () => {
+  it('leaves Enter to the browser, whose click on the item acts on it', async () => {
     const wrapper = mountMenu()
     await open(wrapper)
+    // jsdom does not turn Enter on a button into a click, as a browser does: the click is sent after it.
     const enter = (element: HTMLElement) => {
       element.focus()
-      element.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
-      )
+      const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      element.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(false)
+      element.click()
     }
 
     enter(item('copy_id'))
     await settle()
     expect(writeText).toHaveBeenCalledWith('int_a3f9')
     expect(wrapper.emitted('copied')).toEqual([['copy_id']])
+    // A copy item's click does not close the menu, which closes on a click inside it.
     expect(wrapper.get('button').attributes('aria-expanded')).toBe('true')
 
     enter(item('rename'))
@@ -300,8 +306,37 @@ describe('GsOverflowMenu', () => {
     expect(document.activeElement).toBe(item('copy_id'))
   })
 
+  it('renders one root element, so v-show on the component hides the whole menu', () => {
+    const wrapper = mountMenu()
+
+    expect(wrapper.element.classList.contains('gs-overflow-menu-root')).toBe(true)
+    expect(wrapper.element.querySelector('[data-testid="detail-menu"]')).not.toBeNull()
+  })
+
+  it('has its status region and its Escape listener only while the menu is open', async () => {
+    const add = vi.spyOn(window, 'addEventListener')
+    const remove = vi.spyOn(window, 'removeEventListener')
+    // The menu's own listener is the capturing one; Vuetify adds its own keydown listener too.
+    const keydowns = (spy: typeof add) =>
+      spy.mock.calls.filter(([type, , options]) => type === 'keydown' && options === true).length
+    const wrapper = mountMenu()
+    await settle()
+
+    expect(document.body.querySelector('[role="status"]')).toBeNull()
+    const before = keydowns(add)
+
+    await open(wrapper)
+    expect(document.body.querySelector('[role="status"]')).not.toBeNull()
+    expect(keydowns(add)).toBe(before + 1)
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await settle()
+    expect(document.body.querySelector('[role="status"]')).toBeNull()
+    expect(keydowns(remove)).toBeGreaterThanOrEqual(1)
+  })
+
   it('does not let an earlier copy clear the announcement of a later one', async () => {
-    const twoCopies: OverflowMenuItem[] = [
+    const twoCopies: GsOverflowMenuItem[] = [
       { key: 'copy_id', label: 'Copy integration ID', copyText: 'int_a3f9' },
       { key: 'copy_url', label: 'Copy webhook URL', copyText: 'https://example.com/hook' },
     ]

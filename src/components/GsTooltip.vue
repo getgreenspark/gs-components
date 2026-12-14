@@ -14,17 +14,9 @@ const variantClass = computed(() =>
 const tooltipLocation = computed(() => props.placement || 'top')
 
 const isOpen = ref(false)
-// A click on an activator of the caller's acts on what it opens, such as a side sheet: the tooltip, drawn
-// above sheets and dialogs, closes and stays closed until the pointer or focus leaves the activator.
-let closedByClick = false
-
-function onUpdate(open: boolean): void {
-  if (open && closedByClick) return
-  isOpen.value = open
-}
 
 // A finger or pen cannot hover, so a tap that lands on no action (not the activator, a control inside it,
-// nor one around it) shows or hides the text instead. A tap on an action keeps the click behaviour above.
+// nor one around it) shows or hides the text instead. A tap or click on an action is left to the action.
 let pointerType = ''
 const ACTION =
   'button, a[href], input, label, [role="button"], [role="radio"], [role="checkbox"], [role="switch"]'
@@ -37,22 +29,15 @@ const activatorProps = (tooltipProps: Record<string, unknown>): Record<string, u
       pointerType = ''
       // From the tapped element up: a control inside the activator, the activator, or an action around it.
       const tappedEl = event.target instanceof Element ? event.target : event.currentTarget
-      if (tapped && !(tappedEl as Element | null)?.closest(ACTION)) {
-        isOpen.value = !isOpen.value
-        return
-      }
-      closedByClick = true
-      isOpen.value = false
+      if (tapped && !(tappedEl as Element | null)?.closest(ACTION)) isOpen.value = !isOpen.value
     },
-    onMouseleave: () => (closedByClick = false),
-    onBlur: () => (closedByClick = false),
   })
 </script>
 
 <template>
   <div class="gs-tooltip">
-    <!-- Vuetify keeps tooltips out of its overlay stack, so the z-index must clear dialogs and side sheets (2400). -->
-    <!-- Only the default info icon opens the tooltip on a mouse click: that is all its click does. A tap opens any activator that is not an action. -->
+    <!-- No z-index above the overlays: a tooltip opened inside a dialog or side sheet already goes above it, as
+         Vuetify stacks it on the top overlay. Only the default info icon opens the tooltip on a mouse click: that is all its click does. A tap opens any activator that is not an action. -->
     <v-tooltip
       :model-value="isOpen"
       :class="[variantClass]"
@@ -64,8 +49,8 @@ const activatorProps = (tooltipProps: Record<string, unknown>): Record<string, u
       max-width="250px"
       open-delay="100"
       width="auto"
-      z-index="2500"
-      @update:model-value="onUpdate"
+      z-index="2"
+      @update:model-value="isOpen = $event"
     >
       <template #activator="{ props }">
         <template v-if="$slots.activator">

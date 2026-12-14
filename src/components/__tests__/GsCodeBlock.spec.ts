@@ -6,9 +6,11 @@ import { createVuetify } from 'vuetify'
 
 import GsCodeBlock from '../GsCodeBlock.vue'
 
-vi.mock('@tolgee/vue', () => {
+vi.mock('@/helpers/translate', () => {
   const strings: Record<string, string> = { copy: 'Copy', copied: 'Copied' }
-  return { useTranslate: () => ({ t: computed(() => (key: string) => strings[key] ?? key) }) }
+  return {
+    useLibraryTranslate: () => ({ t: computed(() => (key: string) => strings[key] ?? key) }),
+  }
 })
 
 const writeText = vi.fn()

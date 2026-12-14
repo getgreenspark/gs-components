@@ -19,9 +19,9 @@ declare const __VLS_template: () => {
 };
 type __VLS_Slots = ReturnType<typeof __VLS_template>['__VLS_Slots'];
 declare const __VLS_base: import('vue').DefineComponent<Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {} & {
-    click: (event: MouseEvent | KeyboardEvent) => any;
+    click: (event: MouseEvent) => any;
 }, string, import('vue').PublicProps, Readonly<Props> & Readonly<{
-    onClick?: ((event: MouseEvent | KeyboardEvent) => any) | undefined;
+    onClick?: ((event: MouseEvent) => any) | undefined;
 }>, {
     fullWidth: boolean;
     disabled: boolean;

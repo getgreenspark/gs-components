@@ -7,9 +7,11 @@ import vuetify from '@/plugins/vuetify'
 
 import GsSideSheet from '../GsSideSheet.vue'
 
-vi.mock('@tolgee/vue', () => {
+vi.mock('@/helpers/translate', () => {
   const strings: Record<string, string> = { close: 'Close' }
-  return { useTranslate: () => ({ t: computed(() => (key: string) => strings[key] ?? key) }) }
+  return {
+    useLibraryTranslate: () => ({ t: computed(() => (key: string) => strings[key] ?? key) }),
+  }
 })
 
 const mounted: VueWrapper[] = []
@@ -290,41 +292,40 @@ describe('GsSideSheet', () => {
     await vi.waitFor(() => expect(onAfterLeave).toHaveBeenCalledTimes(1))
   })
 
-  it('removes the body once closed, unless keepContent keeps it after the first open', async () => {
+  it('removes the body once closed', async () => {
     const body = () => document.body.querySelector('.kept')
     const onAfterLeave = vi.fn()
-    const plain = mountSheet(
+    const wrapper = mountSheet(
       { modelValue: false, onAfterLeave },
       { default: '<p class="kept">Body</p>' },
     )
-    await plain.setProps({ modelValue: true })
+    await wrapper.setProps({ modelValue: true })
     await vi.waitFor(() => expect(body()).not.toBeNull())
-    await plain.setProps({ modelValue: false })
+    await wrapper.setProps({ modelValue: false })
     await vi.waitFor(() => expect(onAfterLeave).toHaveBeenCalledTimes(1))
     await settle()
     expect(body()).toBeNull()
-    plain.unmount()
+  })
 
-    const onKeptLeave = vi.fn()
-    const kept = mountSheet(
-      { modelValue: false, keepContent: true, onAfterLeave: onKeptLeave },
-      { default: '<p class="kept">Body</p>' },
-    )
-    await settle()
-    // Not before the first open.
-    expect(body()).toBeNull()
-    await kept.setProps({ modelValue: true })
-    await vi.waitFor(() => expect(body()).not.toBeNull())
-    await kept.setProps({ modelValue: false })
-    await vi.waitFor(() => expect(onKeptLeave).toHaveBeenCalledTimes(1))
-    await settle()
-    expect(body()).not.toBeNull()
-    // The closed root is hidden as a whole, so it is no dialog and covers nothing.
-    const root = () => document.body.querySelector('.gs-side-sheet-root')
-    expect(root()?.classList.contains('gs-side-sheet-root--kept-closed')).toBe(true)
-    await kept.setProps({ modelValue: true })
-    await settle()
-    expect(root()?.classList.contains('gs-side-sheet-root--kept-closed')).toBe(false)
+  it("watches the page's presses only while a sheet is mounted", () => {
+    const add = vi.spyOn(document, 'addEventListener')
+    const remove = vi.spyOn(document, 'removeEventListener')
+    const pressListeners = (spy: typeof add) =>
+      spy.mock.calls.filter(([type]) => type === 'pointerdown' || type === 'pointerup').length
+
+    const first = mountSheet({ modelValue: false })
+    const second = mountSheet({ modelValue: false })
+    expect(pressListeners(add)).toBe(2)
+    // Unmounted here, not by afterEach.
+    mounted.splice(0)
+
+    first.unmount()
+    expect(pressListeners(remove)).toBe(0)
+    second.unmount()
+    expect(pressListeners(remove)).toBe(2)
+
+    add.mockRestore()
+    remove.mockRestore()
   })
 
   it('calls the footer slot once per render, and counts a component as footer content', async () => {
@@ -449,11 +450,12 @@ describe('GsSideSheet', () => {
     it('returns to the control that was pressed when a mouse click did not focus it', async () => {
       const opener = document.createElement('button')
       document.body.appendChild(opener)
+      // A closed sheet is in the page before the press that opens it.
+      const wrapper = mountSheet({ modelValue: false })
       // Safari and Firefox on macOS: the press does not move focus.
       opener.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
       expect(document.activeElement).toBe(document.body)
 
-      const wrapper = mountSheet({ modelValue: false })
       await wrapper.setProps({ modelValue: true })
       await settle()
       await wrapper.setProps({ modelValue: false })
@@ -468,11 +470,11 @@ describe('GsSideSheet', () => {
       const opener = document.createElement('button')
       container.appendChild(opener)
       document.body.appendChild(container)
+      const wrapper = mountSheet({ modelValue: false })
       // Safari: the press focuses the nearest focusable ancestor, such as a dialog's content.
       opener.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
       container.focus()
 
-      const wrapper = mountSheet({ modelValue: false })
       await wrapper.setProps({ modelValue: true })
       await settle()
       await wrapper.setProps({ modelValue: false })

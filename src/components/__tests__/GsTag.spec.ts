@@ -20,40 +20,39 @@ describe('GsTag', () => {
     expect(wrapper.get('.gs-tag__label').attributes('style')).toContain('var(--ui-black)')
   })
 
-  it('draws soft-red on the soft red token with red text', () => {
+  it('draws soft-red on the soft red token with dark red text', () => {
     const wrapper = mountTag({ backgroundColor: 'soft-red', pill: true })
 
     expect(wrapper.classes()).toContain('gs-tag--pill')
     expect(wrapper.attributes('style')).toContain('background-color: var(--ui-red-soft)')
-    expect(wrapper.get('.gs-tag__label').attributes('style')).toContain('color: rgb(179, 38, 30)')
+    expect(wrapper.get('.gs-tag__label').attributes('style')).toContain('color: var(--ui-red-dark)')
   })
 
   it('colours the icon of a soft-red tag red', () => {
     const wrapper = mountTag({ backgroundColor: 'soft-red', icon: 'mdi-alert-circle-outline' })
 
-    expect(wrapper.get('.gs-tag__icon').attributes('style')).toContain('color: rgb(179, 38, 30)')
+    expect(wrapper.get('.gs-tag__icon').attributes('style')).toContain('color: var(--ui-red-dark)')
   })
 
-  it('draws status-green as green text on soft green, bold in a pill', () => {
-    const wrapper = mountTag({
-      label: 'Active',
-      backgroundColor: 'status-green',
-      pill: true,
-      bold: true,
-    })
+  it.each([
+    ['active', 'var(--ui-green-pale)', 'var(--ui-green-dark)'],
+    ['error', 'var(--ui-red-soft)', 'var(--ui-red-dark)'],
+    ['inactive', 'var(--gray-light-ED)', 'var(--grey-scale-100)'],
+  ])('draws the %s status as a bold pill in its colours', (status, background, text) => {
+    const wrapper = mountTag({ label: 'Status', status, icon: 'mdi-check' })
 
     expect(wrapper.classes()).toContain('gs-tag--pill')
-    expect(wrapper.attributes('style')).toContain('background-color: rgb(227, 241, 234)')
+    expect(wrapper.attributes('style')).toContain(`background-color: ${background}`)
     const label = wrapper.get('.gs-tag__label').attributes('style')
-    expect(label).toContain('color: rgb(44, 110, 79)')
+    expect(label).toContain(`color: ${text}`)
     expect(label).toContain('font-weight: bold')
+    expect(wrapper.get('.gs-tag__icon').attributes('style')).toContain(`color: ${text}`)
   })
 
-  it('draws status-grey as dark grey text on light grey', () => {
-    const wrapper = mountTag({ label: 'Paused', backgroundColor: 'status-grey' })
+  it('takes the status colours over a background colour', () => {
+    const wrapper = mountTag({ status: 'active', backgroundColor: 'black' })
 
-    expect(wrapper.attributes('style')).toContain('background-color: var(--gray-light-ED)')
-    expect(wrapper.get('.gs-tag__label').attributes('style')).toContain('var(--grey-scale-100)')
+    expect(wrapper.attributes('style')).toContain('background-color: var(--ui-green-pale)')
   })
 
   it('keeps soft-green with black text for its existing users', () => {
@@ -66,7 +65,7 @@ describe('GsTag', () => {
   it('draws the small size', () => {
     const wrapper = mountTag({
       label: '1 connected',
-      backgroundColor: 'status-green',
+      status: 'active',
       size: 'small',
     })
 

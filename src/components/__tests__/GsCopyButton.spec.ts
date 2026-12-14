@@ -6,13 +6,15 @@ import { createVuetify } from 'vuetify'
 
 import GsCopyButton from '../GsCopyButton.vue'
 
-vi.mock('@tolgee/vue', () => {
+vi.mock('@/helpers/translate', () => {
   const strings: Record<string, string> = {
     copy: 'Copy',
     copied: 'Copied',
     copy_failed: 'Copy failed',
   }
-  return { useTranslate: () => ({ t: computed(() => (key: string) => strings[key] ?? key) }) }
+  return {
+    useLibraryTranslate: () => ({ t: computed(() => (key: string) => strings[key] ?? key) }),
+  }
 })
 
 const writeText = vi.fn()

@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const emit = defineEmits<{
-  (e: 'click', event: MouseEvent | KeyboardEvent): void
+  (e: 'click', event: MouseEvent): void
 }>()
 
 const classes = computed(() => [
@@ -40,25 +40,35 @@ const classes = computed(() => [
   },
 ])
 
-const handleClick = (event: MouseEvent | KeyboardEvent) => {
+const handleClick = (event: MouseEvent) => {
   if (!props.disabled) {
     emit('click', event)
   }
 }
 
-// A button's keys: Enter acts on keydown, Space on keyup (and does not scroll the page).
+// A `div`, not a `<button>`, because a card holds any content. So it takes a button's keys itself: Enter
+// clicks on keydown, Space on keyup (and does not scroll the page), and only when Space went down on the
+// card too, as a press that started elsewhere and ends here is not a click. A key click is dispatched
+// as a native click, so `click` always carries a `MouseEvent`, as from a `<button>`.
+let spaceDown = false
+
 const handleKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Enter') {
     event.preventDefault()
-    handleClick(event)
+    ;(event.currentTarget as HTMLElement).click()
   } else if (event.key === ' ') {
     event.preventDefault()
+    spaceDown = true
   }
 }
 
 const handleKeyup = (event: KeyboardEvent) => {
-  if (event.key === ' ') handleClick(event)
+  if (event.key !== ' ' || !spaceDown) return
+  spaceDown = false
+  ;(event.currentTarget as HTMLElement).click()
 }
+
+const handleBlur = () => (spaceDown = false)
 </script>
 
 <template>
@@ -76,6 +86,7 @@ const handleKeyup = (event: KeyboardEvent) => {
     @click="handleClick"
     @keydown.self="handleKeydown"
     @keyup.self="handleKeyup"
+    @blur="handleBlur"
   >
     <slot />
   </div>
@@ -132,7 +143,7 @@ const handleKeyup = (event: KeyboardEvent) => {
 
   &.gs-action-card--selected {
     border-color: var(--ui-green);
-    box-shadow: 0 4px 14px rgb(59 117 95 / 15%);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--ui-green) 15%, transparent);
   }
 
   &.gs-action-card--disabled {
@@ -142,8 +153,8 @@ const handleKeyup = (event: KeyboardEvent) => {
   }
 }
 
-// A disabled card keeps its disabled look.
-.gs-action-card--danger:not(:hover):not(.gs-action-card--disabled) {
-  border-color: rgb(229 112 102 / 50%);
+// A disabled card keeps its disabled look, and a selected one its selected border.
+.gs-action-card--danger:not(:hover):not(.gs-action-card--disabled):not(.gs-action-card--selected) {
+  border-color: color-mix(in srgb, var(--ui-red) 50%, transparent);
 }
 </style>

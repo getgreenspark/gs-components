@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { GsEmptyStateTitleTag } from '@/helpers/interfaces'
-import { SlotNodes, slotHasContent } from '@/helpers/slotHasContent'
+import { SlotBox } from '@/helpers/slotHasContent'
 
 defineOptions({ name: 'GsEmptyState' })
 
@@ -29,18 +29,10 @@ defineSlots<{
 
 <template>
   <div class="gs-empty-state">
-    <template v-for="(illustration, index) in [$slots.illustration?.()]" :key="index">
-      <div v-if="slotHasContent(illustration)" class="gs-empty-state__illustration">
-        <SlotNodes :nodes="illustration" />
-      </div>
-    </template>
+    <SlotBox :nodes="$slots.illustration?.()" class="gs-empty-state__illustration" />
     <component :is="titleTag" class="gs-empty-state__title">{{ title }}</component>
     <p v-if="text" class="gs-empty-state__text">{{ text }}</p>
-    <template v-for="(actions, index) in [$slots.actions?.()]" :key="index">
-      <div v-if="slotHasContent(actions)" class="gs-empty-state__actions">
-        <SlotNodes :nodes="actions" />
-      </div>
-    </template>
+    <SlotBox :nodes="$slots.actions?.()" class="gs-empty-state__actions" />
   </div>
 </template>
 
@@ -62,7 +54,7 @@ defineSlots<{
 
 .gs-empty-state__title {
   margin: 0;
-  color: #212121;
+  color: var(--ui-black);
   font-size: 18px;
   font-weight: 700;
 }
@@ -70,7 +62,7 @@ defineSlots<{
 .gs-empty-state__text {
   max-width: 480px;
   margin: 8px 0 0;
-  color: #595959;
+  color: var(--grey-scale-90);
   font-size: 15px;
 }
 

@@ -23,7 +23,7 @@ describe('GsActionCard', () => {
     expect(wrapper.attributes('aria-label')).toBe('Open Fern & Field')
   })
 
-  it('emits click on a click, on Enter and on Space', async () => {
+  it('emits click on a click, on Enter and on Space, always with a mouse event', async () => {
     const wrapper = mountCard()
 
     await wrapper.trigger('click')
@@ -32,6 +32,23 @@ describe('GsActionCard', () => {
     expect(wrapper.emitted('click')).toHaveLength(2)
     await wrapper.trigger('keyup', { key: ' ' })
     expect(wrapper.emitted('click')).toHaveLength(3)
+    for (const [event] of wrapper.emitted<[Event]>('click') ?? []) {
+      expect(event).toBeInstanceOf(MouseEvent)
+    }
+  })
+
+  it('ignores a Space released on the card after it went down elsewhere', async () => {
+    const wrapper = mountCard()
+
+    // Space held on another control, then Tab to the card: only the key's release reaches the card.
+    await wrapper.trigger('keyup', { key: ' ' })
+    expect(wrapper.emitted('click')).toBeUndefined()
+
+    // A Space that went down on the card and is released after focus left and came back does not count.
+    await wrapper.trigger('keydown', { key: ' ' })
+    await wrapper.trigger('blur')
+    await wrapper.trigger('keyup', { key: ' ' })
+    expect(wrapper.emitted('click')).toBeUndefined()
   })
 
   it('ignores keys pressed on a control inside the card', async () => {

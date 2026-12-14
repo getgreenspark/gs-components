@@ -1,11 +1,14 @@
-type Color = 'beige' | 'black' | 'pastel-green' | 'grey' | 'emerald-green' | 'soft-green' | 'soft-red' | 'status-green' | 'status-grey';
+import { GsTagStatus } from '../helpers/interfaces';
+type Color = 'beige' | 'black' | 'pastel-green' | 'grey' | 'emerald-green' | 'soft-green' | 'soft-red';
 interface Props {
     label: string;
-    /**
-     * The tag's colour. A status pill uses `status-green` (active, running), `soft-red` (an error the
-     * user must act on) or `status-grey` (paused, disabled, ended), with `pill` and `bold`.
-     */
+    /** The tag's colour. Ignored when `status` is set. */
     backgroundColor?: Color;
+    /**
+     * A status pill: sets the colour, the pill shape and bold text together, so a status looks the same
+     * everywhere. `active` (running), `error` (the user must act on it), `inactive` (paused, disabled, ended).
+     */
+    status?: GsTagStatus;
     icon?: string;
     bold?: boolean;
     /** A fully rounded tag with more padding, e.g. for a row of chips. */
@@ -17,6 +20,7 @@ declare const __VLS_export: import('vue').DefineComponent<Props, {}, {}, {}, {},
     bold: boolean;
     size: "small" | "default";
     icon: string;
+    status: GsTagStatus;
     backgroundColor: Color;
     pill: boolean;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, HTMLDivElement>;

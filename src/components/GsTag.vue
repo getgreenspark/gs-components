@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import type { GsTagStatus } from '@/helpers/interfaces'
 
 defineOptions({
   name: 'GsTag',
@@ -13,16 +14,25 @@ type Color =
   | 'emerald-green'
   | 'soft-green'
   | 'soft-red'
-  | 'status-green'
-  | 'status-grey'
+
+// The colours a status sets, beside the ones a caller can pick.
+type Palette = Color | 'status-green' | 'status-grey'
+
+const STATUS_PALETTE: Record<GsTagStatus, Palette> = {
+  active: 'status-green',
+  error: 'soft-red',
+  inactive: 'status-grey',
+}
 
 interface Props {
   label: string
-  /**
-   * The tag's colour. A status pill uses `status-green` (active, running), `soft-red` (an error the
-   * user must act on) or `status-grey` (paused, disabled, ended), with `pill` and `bold`.
-   */
+  /** The tag's colour. Ignored when `status` is set. */
   backgroundColor?: Color
+  /**
+   * A status pill: sets the colour, the pill shape and bold text together, so a status looks the same
+   * everywhere. `active` (running), `error` (the user must act on it), `inactive` (paused, disabled, ended).
+   */
+  status?: GsTagStatus
   icon?: string
   bold?: boolean
   /** A fully rounded tag with more padding, e.g. for a row of chips. */
@@ -33,20 +43,27 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   backgroundColor: 'pastel-green',
+  status: undefined,
   icon: undefined,
   bold: false,
   pill: false,
   size: 'default',
 })
 
+const palette = computed<Palette>(() =>
+  props.status ? STATUS_PALETTE[props.status] : props.backgroundColor,
+)
+const isPill = computed(() => props.pill || !!props.status)
+const isBold = computed(() => props.bold || !!props.status)
+
 const textColor = computed(() => {
-  switch (props.backgroundColor) {
+  switch (palette.value) {
     case 'black':
       return 'var(--ui-white)'
     case 'soft-red':
-      return '#b3261e'
+      return 'var(--ui-red-dark)'
     case 'status-green':
-      return '#2c6e4f'
+      return 'var(--ui-green-dark)'
     case 'status-grey':
       return 'var(--grey-scale-100)'
     default:
@@ -55,7 +72,7 @@ const textColor = computed(() => {
 })
 
 const iconColor = computed(() => {
-  switch (props.backgroundColor) {
+  switch (palette.value) {
     case 'black':
       return 'var(--ui-white)'
     case 'grey':
@@ -71,7 +88,7 @@ const iconColor = computed(() => {
   }
 })
 const computedBackgroundColor = computed(() => {
-  switch (props.backgroundColor) {
+  switch (palette.value) {
     case 'black':
       return 'var(--ui-black)'
     case 'grey':
@@ -85,7 +102,7 @@ const computedBackgroundColor = computed(() => {
     case 'soft-red':
       return 'var(--ui-red-soft)'
     case 'status-green':
-      return '#e3f1ea'
+      return 'var(--ui-green-pale)'
     case 'status-grey':
       return 'var(--gray-light-ED)'
     default:
@@ -98,9 +115,9 @@ const computedBackgroundColor = computed(() => {
   <div
     :style="{
       backgroundColor: `${computedBackgroundColor}`,
-      gap: label ? (pill ? '6px' : '4px') : '0',
+      gap: label ? (isPill ? '6px' : '4px') : '0',
     }"
-    :class="['gs-tag', { 'gs-tag--pill': pill, 'gs-tag--small': size === 'small' }]"
+    :class="['gs-tag', { 'gs-tag--pill': isPill, 'gs-tag--small': size === 'small' }]"
   >
     <v-icon
       v-if="icon && icon.startsWith('mdi')"
@@ -116,7 +133,10 @@ const computedBackgroundColor = computed(() => {
       alt=""
       class="gs-tag__icon"
     />
-    <span :style="{ color: textColor, fontWeight: bold ? 'bold' : 'normal' }" class="gs-tag__label">
+    <span
+      :style="{ color: textColor, fontWeight: isBold ? 'bold' : 'normal' }"
+      class="gs-tag__label"
+    >
       {{ label }}
     </span>
   </div>

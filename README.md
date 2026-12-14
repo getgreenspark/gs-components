@@ -22,6 +22,17 @@ Vuetify up must now create its own instance with `createVuetify()` and install i
 That Vuetify must also provide what the library's components use: the class-based `mdi` icon set (`vuetify/iconsets/mdi`,
 not `mdi-svg`) with the `@mdi/font` CSS, for icon names such as `mdi-close`, and a theme colour `green` (`#3B755F`).
 
+Other changes in 2.0.0 that can affect an app:
+
+- The plugin no longer installs `VueTolgee` either. The components translate their own strings with the library's
+  own Tolgee instance, so an app's own `app.use(VueTolgee, …)` keeps its instance whatever the install order. An app
+  that used the Tolgee the plugin installed (`useTranslate`, `$t`, `<T>`) must install its own.
+- `GsTooltip` with an `activator` slot no longer opens on a mouse click, and the click reaches the activator and the
+  elements around it. Hover and focus open it as before; a touch or pen tap on an activator that is not a button, link
+  or form control shows and hides it.
+- Every `GsActionCard` that is not `disabled` is in the tab order, and Enter and Space click it, as for a button. The
+  `click` event still carries a `MouseEvent`.
+
 ## Usage
 
 ### Global Registration
@@ -89,7 +100,7 @@ import { GsButton } from '@getgreenspark/gs-components'
 | `GsLayoutCard`   | Page panel with a title, description, actions and footer      |
 | `GsTag`          | Small label; status pills use the status colours below        |
 
-`GsSideSheet` is a right-anchored Vuetify `v-dialog`, so Vuetify handles its focus trap, Escape, page scroll lock and stacking. It can be opened from a dialog, and menus and dialogs opened from it render above it. The sheet emits `update:modelValue` and `after-leave` (once the slide-out has ended). Its body unmounts once the sheet has closed; pass `keep-content` to keep it mounted (hidden) after the first open, for a control in it whose work outlives the sheet, such as a pop-up it opened and handles the callbacks of. The footer wrapper (and `GsEmptyState`'s illustration and actions wrappers) is left out when its slot renders nothing, such as a `v-if="false"` child; a slot whose content is a component always counts as present, so put the `v-if` on the `<template #footer>` to hide it. `role` and `aria-*` attributes go to the dialog root, the element with the dialog role, and override the sheet's own name. All other extra attributes (`data-testid`, `id`, `style`, listeners) go on the visible panel, and `class` and `content-class` are added to the panel's own class.
+`GsSideSheet` is a right-anchored Vuetify `v-dialog`, so Vuetify handles its focus trap, Escape, page scroll lock and stacking. It can be opened from a dialog, and menus and dialogs opened from it render above it. The sheet emits `update:modelValue` and `after-leave` (once the slide-out has ended). Its body unmounts once the sheet has closed, so work that must outlive the sheet, such as a pop-up a control in it opened, belongs in the app's own state, outside the sheet. The library does not hide anything the app draws over its overlays, such as a chat launcher: the app hides it while a sheet is open. The footer wrapper (and `GsEmptyState`'s illustration and actions wrappers) is left out when its slot renders nothing, such as a `v-if="false"` child; a slot whose content is a component always counts as present, so put the `v-if` on the `<template #footer>` to hide it. `role` and `aria-*` attributes go to the dialog root, the element with the dialog role, and override the sheet's own name. All other extra attributes (`data-testid`, `id`, `style`, listeners) go on the visible panel, and `class` and `content-class` are added to the panel's own class.
 
 Every `vuetify/*` import is external, so the library uses the app's own Vuetify: the app must install `vuetify` (peer `^3.8.9`) and import `vuetify/styles`, and the library's CSS carries only its own `gs-*` styles.
 
@@ -97,14 +108,14 @@ Known limits of `GsSideSheet`:
 
 - It takes only its own props: `v-dialog` props such as `persistent` are passed through as attributes onto the panel and have no effect.
 - When one sheet closes and another opens in the same tick, focus returns to the first sheet's opener, not into the new sheet.
-- The close button's default label is the `close` translation key, which the app's translations must define, or pass `close-label`.
+- The close button's default label is the library's own `close` string; pass `close-label` for another.
 - It reads `document` during setup, so it does not render on the server.
 
-`GsTag` status pills: pass `pill` and `bold` with `background-color` `status-green` (active, running), `soft-red` (an error the user must act on, such as Re-authenticate) or `status-grey` (paused, disabled, ended), so a status looks the same everywhere. `size="small"` draws a 12px tag for a note inside a tile, such as "1 connected".
+`GsTag` status pills: pass `status` `active` (running), `error` (an error the user must act on, such as Re-authenticate) or `inactive` (paused, disabled, ended). It sets the colour, the pill shape and bold text together, so a status looks the same everywhere, and it takes the place of `background-color`. `size="small"` draws a 12px tag for a note inside a tile, such as "1 connected".
 
-`GsOverflowMenu` takes `items` (`{ key, label, description?, icon?, danger?, copyText? }`) and a required `label`, the accessible name of the button and the menu. Choosing an item closes the menu, returns focus to the button and emits `select(key)`. An item with `copyText` copies that text instead: it says Copied (or Copy failed) in place for two seconds, the menu stays open, and it emits `copied(key)` or `copy-error(key, reason)`. A line goes above the first `danger` item. Enter and Space choose the focused item, as a click does; arrow keys, Home and End move between items; Escape closes. `variant` is `plain` (36px, for rows) or `outlined` (48px, beside other buttons). Extra attributes such as `data-testid` go on the button, and each item carries `data-key`.
+`GsOverflowMenu` takes `items` (`GsOverflowMenuItem`: `{ key, label, description?, icon?, danger?, copyText? }`) and a required `label`, the accessible name of the button and the menu. Choosing an item closes the menu, returns focus to the button and emits `select(key)`. An item with `copyText` copies that text instead: it says Copied (or Copy failed) in place for two seconds, the menu stays open, and it emits `copied(key)` or `copy-error(key, reason)`. A line goes above each run of `danger` items that follows other items. Enter and Space click the focused item; arrow keys, Home and End move between items, as in `GsActionButton`'s list; Escape closes. `variant` is `plain` (36px, for rows) or `outlined` (48px, beside other buttons). Extra attributes such as `data-testid` go on the button, and each item carries `data-key`.
 
-`GsListItem` holds no logic: an `icon` in a soft green circle (or the `leading` slot), the `title` (or the `title` slot), a `tag` slot beside it, meta lines in the default slot, and a `trailing` slot for pills, switches and a menu. The leading, meta and trailing wrappers are left out when their slot renders nothing, as for `GsSideSheet`'s footer. The root is `position: relative` and the trailing slot sits above it, so a button in the `title` slot can stretch its click area over the row with `::after`. `interactive` turns the border green on hover.
+`GsListItem` holds no logic: an `icon` in a soft green circle (or the `leading` slot), the `title` (or the `title` slot), a `tag` slot beside it, meta lines in the default slot, and a `trailing` slot for pills, switches and a menu. The leading, meta and trailing wrappers are left out when their slot renders nothing, as for `GsSideSheet`'s footer. The root is `position: relative`, so a button in the `title` slot can stretch its click area over the row with `::after`. The tag and trailing slots, and links, buttons and tooltips in the meta lines, sit above that area and keep their own clicks. `interactive` turns the border green on hover.
 
 `GsActionCard` is a `role="button"` card that is in the tab order and acts on Enter and Space. `variant="tile"` draws an off-white tile with the app's 8px corners whose border alone turns green on hover; `tone="danger"` draws its border red.
 

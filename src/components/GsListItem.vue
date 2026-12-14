@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { VIcon } from 'vuetify/components'
-import { SlotNodes, slotHasContent } from '@/helpers/slotHasContent'
+import { SlotBox } from '@/helpers/slotHasContent'
 
 defineOptions({ name: 'GsListItem' })
 
@@ -15,8 +15,8 @@ withDefaults(
   { title: undefined, icon: undefined, interactive: false },
 )
 
-// The leading, default and trailing wrappers are left out when their slot renders nothing, but a component
-// always counts as content: put `v-if` on the `<template #slot>`.
+// The leading, tag, default and trailing wrappers are left out when their slot renders nothing, but a
+// component always counts as content: put `v-if` on the `<template #slot>`.
 defineSlots<{
   /** Replaces the icon at the start, e.g. a logo. */
   leading?(): unknown
@@ -33,32 +33,21 @@ defineSlots<{
 
 <template>
   <div :class="['gs-list-item', { 'gs-list-item--interactive': interactive }]">
-    <template v-for="(leading, index) in [$slots.leading?.()]" :key="index">
-      <div v-if="slotHasContent(leading) || icon" class="gs-list-item__leading">
-        <SlotNodes v-if="slotHasContent(leading)" :nodes="leading" />
-        <span v-else class="gs-list-item__icon" aria-hidden="true">
-          <v-icon :icon="icon" size="22" />
-        </span>
-      </div>
-    </template>
+    <SlotBox :nodes="$slots.leading?.()" class="gs-list-item__leading">
+      <span v-if="icon" class="gs-list-item__icon" aria-hidden="true">
+        <v-icon :icon="icon" size="22" />
+      </span>
+    </SlotBox>
     <div class="gs-list-item__content">
       <div class="gs-list-item__heading">
         <span class="gs-list-item__title">
           <slot name="title">{{ title }}</slot>
         </span>
-        <slot name="tag" />
+        <SlotBox :nodes="$slots.tag?.()" class="gs-list-item__tag" />
       </div>
-      <template v-for="(meta, index) in [$slots.default?.()]" :key="index">
-        <div v-if="slotHasContent(meta)" class="gs-list-item__meta">
-          <SlotNodes :nodes="meta" />
-        </div>
-      </template>
+      <SlotBox :nodes="$slots.default?.()" class="gs-list-item__meta" />
     </div>
-    <template v-for="(trailing, index) in [$slots.trailing?.()]" :key="index">
-      <div v-if="slotHasContent(trailing)" class="gs-list-item__trailing">
-        <SlotNodes :nodes="trailing" />
-      </div>
-    </template>
+    <SlotBox :nodes="$slots.trailing?.()" class="gs-list-item__trailing" />
   </div>
 </template>
 
@@ -123,6 +112,13 @@ defineSlots<{
   overflow-wrap: anywhere;
 }
 
+// Above a stretched title button, so a tag's tooltip keeps its hover.
+.gs-list-item__tag {
+  position: relative;
+  z-index: 1;
+  display: flex;
+}
+
 .gs-list-item__meta {
   display: flex;
   flex-direction: column;
@@ -130,6 +126,13 @@ defineSlots<{
   font-size: 14px;
   line-height: 20px;
   color: var(--grey-scale-90);
+}
+
+// Links, buttons and tooltips in the meta lines sit above a stretched title button and keep their own
+// clicks and hover; the rest of a meta line still opens the row.
+.gs-list-item__meta :deep(:is(a[href], button, input, [role='button'], [tabindex], .gs-tooltip)) {
+  position: relative;
+  z-index: 1;
 }
 
 // Above a stretched title button, so the controls here keep their own clicks.

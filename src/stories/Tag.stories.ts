@@ -13,8 +13,6 @@ const colorOptions = [
   'emerald-green',
   'soft-green',
   'soft-red',
-  'status-green',
-  'status-grey',
 ]
 
 const meta: Meta<typeof GsTag> = {
@@ -30,6 +28,11 @@ const meta: Meta<typeof GsTag> = {
       control: 'select',
       options: colorOptions,
       description: 'Background color of the tag',
+    },
+    status: {
+      control: 'select',
+      options: [undefined, 'active', 'error', 'inactive'],
+      description: 'A status pill: sets the colour, the pill shape and bold text together',
     },
     icon: {
       control: 'text',
@@ -118,9 +121,9 @@ export const StatusPills: Story = {
     components: { GsTag },
     template: `
       <div style="display: flex; gap: 8px">
-        <GsTag label="Active" background-color="status-green" pill bold />
-        <GsTag label="Re-authenticate" background-color="soft-red" pill bold />
-        <GsTag label="Paused" background-color="status-grey" pill bold />
+        <GsTag label="Active" status="active" />
+        <GsTag label="Re-authenticate" status="error" icon="mdi-alert-circle-outline" />
+        <GsTag label="Paused" status="inactive" />
       </div>
     `,
   }),
@@ -133,7 +136,7 @@ export const Small: Story = {
       <div style="display: flex; gap: 8px; align-items: center">
         <GsTag label="1 connected" size="small" />
         <GsTag label="1 connected" background-color="soft-green" size="small" />
-        <GsTag label="Active" background-color="status-green" size="small" pill bold />
+        <GsTag label="Active" status="active" size="small" />
         <GsTag label="Default size" background-color="soft-green" />
       </div>
     `,

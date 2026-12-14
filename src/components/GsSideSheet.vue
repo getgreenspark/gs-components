@@ -1,29 +1,42 @@
 <script lang="ts">
 // Safari and Firefox on macOS do not focus a button on a mouse click, so the opener of a sheet may not
 // have focus. The control last pressed is kept for it, but only for a moment after its release: a press
-// long before a sheet opened from code is not what opened it.
+// long before a sheet opened from code is not what opened it. The page's presses are watched only while
+// a sheet is in the page: the first one mounted adds the listeners, the last one unmounted removes them.
 const PRESS_MS = 1000
 let pressed: HTMLElement | null = null
 let pressedAt = 0
-if (typeof document !== 'undefined') {
-  document.addEventListener(
-    'pointerdown',
-    (event) => {
-      const target = event.target instanceof Element ? event.target : null
-      pressed = target?.closest<HTMLElement>('button, a[href], [tabindex], [role="button"]') ?? null
-      pressedAt = Date.now()
-    },
-    true,
-  )
-  document.addEventListener('pointerup', () => (pressedAt = Date.now()), true)
+let mountedSheets = 0
+
+function onPointerdown(event: PointerEvent) {
+  const target = event.target instanceof Element ? event.target : null
+  pressed = target?.closest<HTMLElement>('button, a[href], [tabindex], [role="button"]') ?? null
+  pressedAt = Date.now()
+}
+
+function onPointerup() {
+  pressedAt = Date.now()
+}
+
+function watchPresses() {
+  if (mountedSheets++ > 0) return
+  document.addEventListener('pointerdown', onPointerdown, true)
+  document.addEventListener('pointerup', onPointerup, true)
+}
+
+function unwatchPresses() {
+  if (--mountedSheets > 0) return
+  document.removeEventListener('pointerdown', onPointerdown, true)
+  document.removeEventListener('pointerup', onPointerup, true)
+  pressed = null
 }
 </script>
 
 <script setup lang="ts">
-import { mergeProps, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue'
+import { mergeProps, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from 'vue'
 import { VDialog, VIcon } from 'vuetify/components'
-import { useTranslate } from '@tolgee/vue'
-import { SlotNodes, slotHasContent } from '@/helpers/slotHasContent'
+import { useLibraryTranslate } from '@/helpers/translate'
+import { SlotBox } from '@/helpers/slotHasContent'
 
 // Extra attributes: `role` and `aria-*` go to the dialog root, which is the element with the dialog role.
 // Everything else lands on the visible panel: `class` and `content-class` are merged with the sheet's
@@ -41,26 +54,14 @@ const props = withDefaults(
     ariaLabel?: string
     /** Accessible name of the close button. */
     closeLabel?: string
-    /**
-     * Keeps the body mounted (hidden) once the sheet has opened, so work a control in it started, such as a
-     * pop-up whose callbacks the control handles, outlives the sheet closing.
-     */
-    keepContent?: boolean
   }>(),
   {
     width: 760,
     title: undefined,
     ariaLabel: undefined,
     closeLabel: undefined,
-    keepContent: false,
   },
 )
-
-// Set on the first open: Vuetify's `eager` would mount the content before the sheet is ever opened.
-const hasOpened = ref(false)
-// A kept sheet stays in the page once closed: hide its root too, so the closed sheet is not a
-// dialog in the accessibility tree and does not cover the page.
-const isKeptClosed = ref(false)
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
@@ -81,7 +82,7 @@ defineSlots<{
   footer?(): unknown
 }>()
 
-const { t } = useTranslate()
+const { t } = useLibraryTranslate()
 const titleId = useId()
 const attrs = useAttrs()
 const dialog = ref<{ contentEl?: HTMLElement } | null>(null)
@@ -119,6 +120,8 @@ function onPanelKeydown(event: KeyboardEvent) {
 
 // A menu item goes away with its menu, so the opener is then the menu's activator, which points at the
 // menu with `aria-controls` (Vuetify gives the menu overlay that id). Only a Vuetify menu does this.
+// Vuetify has no API that gives the activator of an element inside a menu, so this reads the menu's
+// `v-overlay` and `v-menu` classes; the specs for a sheet opened from a menu item cover it.
 // With no focus, as after a mouse click in Safari, the opener is the control that was pressed. So it is
 // when Safari focused a container of that control instead, such as a dialog's content (tabindex -1).
 function findOpener() {
@@ -153,6 +156,8 @@ function isVisible(el: HTMLElement) {
 // Vuetify gives focus back only to the activator slot, which a sheet opened with `v-model` has not got.
 // Focus a consumer moved elsewhere on the page stays there: it is restored only from nowhere (body), from
 // inside the sheet, or from a dialog or menu that has closed (e.g. the confirm dialog that closed it).
+// Vuetify has no API that says whether an element is in a closed overlay, so this reads the
+// `v-overlay--active` class; the specs for a sheet closed from a confirm dialog cover it.
 function restoreFocus() {
   const active = document.activeElement
   const inClosedOverlay = !!active?.closest('.v-overlay') && !active.closest('.v-overlay--active')
@@ -169,8 +174,6 @@ watch(
   () => props.modelValue,
   async (open) => {
     if (open) {
-      hasOpened.value = true
-      isKeptClosed.value = false
       opener = findOpener()
       return
     }
@@ -180,31 +183,30 @@ watch(
   { immediate: true },
 )
 
-// Not at once: while the dialog is still open, its focus retention would pull focus back in.
-onBeforeUnmount(() => nextTick(restoreFocus))
-
-const onAfterLeave = () => {
-  isKeptClosed.value = props.keepContent && !props.modelValue
-  emit('afterLeave')
-}
+onMounted(watchPresses)
+onBeforeUnmount(() => {
+  unwatchPresses()
+  // Not at once: while the dialog is still open, its focus retention would pull focus back in.
+  void nextTick(restoreFocus)
+})
 </script>
 
 <template>
   <v-dialog
     ref="dialog"
-    :class="['gs-side-sheet-root', { 'gs-side-sheet-root--kept-closed': isKeptClosed }]"
+    class="gs-side-sheet-root"
     :content-class="panelClass()"
     :content-props="panelProps()"
-    scrim="#1a252e"
+    scrim="var(--ui-scrim)"
+    :opacity="0.28"
     transition="gs-side-sheet"
     :model-value="modelValue"
     :width="width"
-    :eager="keepContent && hasOpened"
     :aria-labelledby="title && !ariaLabel && !$slots.header ? titleId : undefined"
     :aria-label="ariaLabel ?? ($slots.header ? title : undefined)"
     v-bind="rootAttrs()"
     @update:model-value="onUpdate"
-    @after-leave="onAfterLeave"
+    @after-leave="emit('afterLeave')"
   >
     <div class="gs-side-sheet__header">
       <div class="gs-side-sheet__heading">
@@ -224,31 +226,14 @@ const onAfterLeave = () => {
     <div class="gs-side-sheet__body">
       <slot />
     </div>
-    <template v-for="(footer, index) in [$slots.footer?.()]" :key="index">
-      <div v-if="slotHasContent(footer)" class="gs-side-sheet__footer">
-        <SlotNodes :nodes="footer" />
-      </div>
-    </template>
+    <SlotBox :nodes="$slots.footer?.()" class="gs-side-sheet__footer" />
   </v-dialog>
 </template>
 
 <!-- Not scoped: the panel is rendered by Vuetify, in its overlay container. -->
 <style lang="scss">
-// The Crisp chat launcher sits above every overlay (its own z-index is far above Vuetify's), so it
-// would cover the sheet's pinned footer. Hide it while a sheet is open; Crisp keeps its state.
-body:has(.gs-side-sheet-root.v-overlay--active) .crisp-client {
-  display: none !important;
-}
-
-.gs-side-sheet-root {
-  --v-overlay-opacity: 0.28;
-}
-
-.gs-side-sheet-root--kept-closed {
-  display: none !important;
-}
-
-.v-dialog > .v-overlay__content.gs-side-sheet {
+// The element selector outweighs Vuetify's own rules for a dialog's content.
+.gs-side-sheet-root > div.gs-side-sheet {
   position: absolute;
   top: 0;
   right: 0;
@@ -262,8 +247,8 @@ body:has(.gs-side-sheet-root.v-overlay--active) .crisp-client {
   max-height: none;
   margin: 0;
   overflow: hidden;
-  background: #fff;
-  box-shadow: -8px 0 32px rgb(26 37 46 / 20%);
+  background: var(--gray-light-FF);
+  box-shadow: -8px 0 32px color-mix(in srgb, var(--ui-scrim) 20%, transparent);
   color: var(--ui-black);
   font-family: 'Cabin', sans-serif;
 
@@ -281,7 +266,7 @@ body:has(.gs-side-sheet-root.v-overlay--active) .crisp-client {
   gap: 16px;
   padding: 16px 24px;
   // The same line as the footer's, so the pinned header reads apart from the scrolling body.
-  border-bottom: 1px solid #e4e4e4;
+  border-bottom: 1px solid var(--gray-light-E4);
 }
 
 .gs-side-sheet__heading {
@@ -305,7 +290,7 @@ body:has(.gs-side-sheet-root.v-overlay--active) .crisp-client {
   margin-left: auto;
   border: 0;
   border-radius: 50%;
-  background: #f4f2ed;
+  background: var(--ui-beige-light);
   color: var(--ui-black);
   cursor: pointer;
 
@@ -330,9 +315,9 @@ body:has(.gs-side-sheet-root.v-overlay--active) .crisp-client {
   justify-content: flex-end;
   gap: 16px;
   padding: 14px 24px 18px;
-  border-top: 1px solid #e4e4e4;
-  background: #fff;
-  box-shadow: 0 -6px 20px rgb(26 37 46 / 6%);
+  border-top: 1px solid var(--gray-light-E4);
+  background: var(--gray-light-FF);
+  box-shadow: 0 -6px 20px color-mix(in srgb, var(--ui-scrim) 6%, transparent);
 }
 
 .gs-side-sheet-enter-active,

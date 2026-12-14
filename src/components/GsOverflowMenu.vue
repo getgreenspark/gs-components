@@ -1,29 +1,15 @@
 <script setup lang="ts">
-import { computed, mergeProps, nextTick, onBeforeUnmount, onMounted, ref, useAttrs } from 'vue'
+import { computed, mergeProps, nextTick, onBeforeUnmount, ref, useAttrs } from 'vue'
 import { VIcon, VMenu } from 'vuetify/components'
-import { useTranslate } from '@tolgee/vue'
-
-export interface OverflowMenuItem {
-  key: string
-  label: string
-  /** A second, smaller line under the label, e.g. the ID a Copy item copies. */
-  description?: string
-  icon?: string
-  /** A destructive action: drawn in red and set apart from the items above it by a line. */
-  danger?: boolean
-  /** Copies this text instead of emitting `select`: the item confirms in place and the menu stays open. */
-  copyText?: string
-}
-
-type CopyState = 'copied' | 'failed'
-
-const RESET_MS = 2000
+import type { GsOverflowMenuItem } from '@/helpers/interfaces'
+import { useLibraryTranslate } from '@/helpers/translate'
+import { COPY_RESULT_MS, useCopy } from '@/helpers/useCopy'
 
 defineOptions({ name: 'GsOverflowMenu', inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
-    items: OverflowMenuItem[]
+    items: GsOverflowMenuItem[]
     /** The accessible name of the button and of the menu, e.g. "More actions for Fern & Field". */
     label: string
     /** `plain`: a borderless 36px button, for rows. `outlined`: a bordered 48px button beside other buttons. */
@@ -38,7 +24,8 @@ const emit = defineEmits<{
   (e: 'copy-error', key: string, reason: unknown): void
 }>()
 
-const { t } = useTranslate()
+const { t } = useLibraryTranslate()
+const { results, copy } = useCopy()
 const attrs = useAttrs()
 
 const isOpen = ref(false)
@@ -47,15 +34,13 @@ const menu = ref<{ activatorEl?: HTMLElement } | null>(null)
 // Without scrolling: the button may be out of view when the menu closes.
 const focusButton = (): void => menu.value?.activatorEl?.focus({ preventScroll: true })
 const panel = ref<HTMLElement | null>(null)
-const copyStates = ref<Record<string, CopyState>>({})
 // The last copy result, for screen readers.
 const status = ref('')
-const timers = new Map<string, ReturnType<typeof setTimeout>>()
 // One timer for the announcement, so an earlier copy's reset does not clear a newer result.
 let statusTimer: ReturnType<typeof setTimeout> | undefined
 let unmounted = false
 
-// A line goes above the first destructive item, unless it is the first item.
+// A line goes above each run of destructive items that follows other items.
 const rows = computed(() =>
   props.items.map((item, index) => ({
     item,
@@ -77,12 +62,23 @@ function focusIsLost(): boolean {
   )
 }
 
+// Vuetify closes the menu on an Escape anywhere in the window, also when focus has dropped to the page,
+// so the window is watched for that key while the menu is open.
+let escapePressed = false
+function onWindowKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') escapePressed = true
+}
+const watchEscape = (): void => window.addEventListener('keydown', onWindowKeydown, true)
+const unwatchEscape = (): void => window.removeEventListener('keydown', onWindowKeydown, true)
+
 function onToggle(open: boolean): void {
   isOpen.value = open
   if (open) {
+    watchEscape()
     // Focus moves into the menu as it opens, as for any menu button. Not at nextTick: Vuetify marks the
     // menu as the top overlay in a timeout, and until then a dialog or side sheet the menu sits in still
-    // traps focus and pulls it back. Two timeouts, as Vuetify's own menu waits before focusing an item.
+    // traps focus and pulls it back. Vuetify has no event for when the menu becomes the top overlay, so
+    // this waits two timeouts, as Vuetify's own menu does before it focuses an item; a spec covers it.
     setTimeout(() =>
       setTimeout(() => {
         if (isOpen.value && !unmounted) menuItems()[0]?.focus()
@@ -90,6 +86,7 @@ function onToggle(open: boolean): void {
     )
     return
   }
+  unwatchEscape()
   // Closed from inside (Escape, Tab, a click outside while an item had focus), or by Escape wherever focus
   // was: focus goes back to the button. A click outside that already took focus out of the menu leaves it there.
   const byEscape = escapePressed
@@ -98,26 +95,9 @@ function onToggle(open: boolean): void {
   if (byEscape ? focusIsLost() : focused && panel.value?.contains(focused)) focusButton()
 }
 
-// Vuetify closes the menu on an Escape anywhere in the window, also when focus has dropped to the page.
-let escapePressed = false
-function onWindowKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && isOpen.value) escapePressed = true
-}
-onMounted(() => window.addEventListener('keydown', onWindowKeydown, true))
-onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown, true))
-
+// The arrow keys, Home and End move between the items, as in a Vuetify list. Enter and Space click the
+// focused item natively.
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Enter') {
-    const key = (event.target as HTMLElement).closest<HTMLElement>('[role="menuitem"]')?.dataset.key
-    const item = props.items.find((candidate) => candidate.key === key)
-    if (!item) return
-    // Vuetify's menu takes Enter as a move to the next item in the tab order, and closes the menu as the
-    // items are out of it. Enter acts on the item as a click does instead; Space clicks it natively.
-    event.preventDefault()
-    event.stopPropagation()
-    onItemClick(item)
-    return
-  }
   const items = menuItems()
   if (!items.length) return
   const current = items.indexOf(document.activeElement as HTMLElement)
@@ -142,40 +122,29 @@ function onKeydown(event: KeyboardEvent): void {
   items[next]?.focus()
 }
 
-function showCopyState(key: string, state: CopyState): void {
-  copyStates.value = { ...copyStates.value, [key]: state }
-  status.value = t.value(state === 'copied' ? 'copied' : 'copy_failed')
+function announce(text: string): void {
+  status.value = text
   clearTimeout(statusTimer)
-  statusTimer = setTimeout(() => (status.value = ''), RESET_MS)
-  clearTimeout(timers.get(key))
-  timers.set(
-    key,
-    setTimeout(() => {
-      copyStates.value = Object.fromEntries(
-        Object.entries(copyStates.value).filter(([itemKey]) => itemKey !== key),
-      )
-    }, RESET_MS),
-  )
+  statusTimer = setTimeout(() => (status.value = ''), COPY_RESULT_MS)
 }
 
-async function copy(item: OverflowMenuItem): Promise<void> {
-  try {
-    if (!navigator.clipboard?.writeText) throw new Error('Clipboard API is not available')
-    await navigator.clipboard.writeText(item.copyText ?? '')
-  } catch (reason) {
-    if (unmounted) return
-    showCopyState(item.key, 'failed')
-    emit('copy-error', item.key, reason)
-    return
+async function copyItem(item: GsOverflowMenuItem): Promise<void> {
+  const outcome = await copy(item.key, item.copyText ?? '')
+  if (!outcome) return
+  if (outcome.result === 'copied') {
+    announce(t.value('copied'))
+    emit('copied', item.key)
+  } else {
+    announce(t.value('copy_failed'))
+    emit('copy-error', item.key, outcome.reason)
   }
-  if (unmounted) return
-  showCopyState(item.key, 'copied')
-  emit('copied', item.key)
 }
 
-function onItemClick(item: OverflowMenuItem): void {
+function onItemClick(event: MouseEvent, item: GsOverflowMenuItem): void {
   if (item.copyText !== undefined) {
-    void copy(item)
+    // A copy item confirms in place: the click does not reach the menu, which closes on a click inside it.
+    event.stopPropagation()
+    void copyItem(item)
     return
   }
   isOpen.value = false
@@ -186,93 +155,114 @@ function onItemClick(item: OverflowMenuItem): void {
   })
 }
 
-const itemLabel = (item: OverflowMenuItem): string => {
-  const state = copyStates.value[item.key]
-  if (state === 'copied') return t.value('copied')
-  if (state === 'failed') return t.value('copy_failed')
+const itemLabel = (item: GsOverflowMenuItem): string => {
+  const result = results.value[item.key]
+  if (result === 'copied') return t.value('copied')
+  if (result === 'failed') return t.value('copy_failed')
   return item.label
 }
 
 // The name stays the label while the text shows a copy result: the status region announces the result.
-const itemName = (item: OverflowMenuItem): string =>
+const itemName = (item: GsOverflowMenuItem): string =>
   item.description ? `${item.label} ${item.description}` : item.label
 
-const itemIcon = (item: OverflowMenuItem): string | undefined => {
-  const state = copyStates.value[item.key]
-  if (state === 'copied') return 'mdi-check'
-  if (state === 'failed') return 'mdi-alert-circle-outline'
+const itemIcon = (item: GsOverflowMenuItem): string | undefined => {
+  const result = results.value[item.key]
+  if (result === 'copied') return 'mdi-check'
+  if (result === 'failed') return 'mdi-alert-circle-outline'
   return item.icon
 }
 
 onBeforeUnmount(() => {
   unmounted = true
-  for (const timer of timers.values()) clearTimeout(timer)
+  unwatchEscape()
   clearTimeout(statusTimer)
 })
 </script>
 
 <template>
-  <v-menu
-    ref="menu"
-    :model-value="isOpen"
-    :close-on-content-click="false"
-    location="bottom end"
-    :offset="6"
-    @update:model-value="onToggle"
-  >
-    <template #activator="{ props: menuProps }">
-      <button
-        type="button"
-        v-bind="mergeProps(menuProps, attrs)"
-        :class="[
-          'gs-overflow-menu__button',
-          `gs-overflow-menu__button--${variant}`,
-          { 'gs-overflow-menu__button--open': isOpen },
-        ]"
-        :aria-label="label"
-      >
-        <v-icon icon="mdi-dots-vertical" size="22" aria-hidden="true" />
-      </button>
-    </template>
-    <div ref="panel" class="gs-overflow-menu" role="menu" :aria-label="label" @keydown="onKeydown">
-      <template v-for="{ item, divider } in rows" :key="item.key">
-        <div v-if="divider" class="gs-overflow-menu__divider" role="separator" />
+  <div class="gs-overflow-menu-root">
+    <v-menu
+      ref="menu"
+      :model-value="isOpen"
+      location="bottom end"
+      :offset="6"
+      @update:model-value="onToggle"
+    >
+      <template #activator="{ props: menuProps }">
         <button
           type="button"
-          role="menuitem"
-          tabindex="-1"
-          :data-key="item.key"
-          :aria-label="itemName(item)"
+          v-bind="mergeProps(menuProps, attrs)"
           :class="[
-            'gs-overflow-menu__item',
-            {
-              'gs-overflow-menu__item--danger': item.danger,
-              [`gs-overflow-menu__item--${copyStates[item.key]}`]: copyStates[item.key],
-            },
+            'gs-overflow-menu__button',
+            `gs-overflow-menu__button--${variant}`,
+            { 'gs-overflow-menu__button--open': isOpen },
           ]"
-          @click="onItemClick(item)"
+          :aria-label="label"
         >
-          <v-icon
-            v-if="itemIcon(item)"
-            :icon="itemIcon(item)"
-            size="18"
-            class="gs-overflow-menu__icon"
-            aria-hidden="true"
-          />
-          <span class="gs-overflow-menu__text">
-            <span class="gs-overflow-menu__label">{{ itemLabel(item) }}</span>
-            <span v-if="item.description" class="gs-overflow-menu__description">
-              {{ item.description }}
-            </span>
-          </span>
+          <v-icon icon="mdi-dots-vertical" size="22" aria-hidden="true" />
         </button>
       </template>
-    </div>
-  </v-menu>
-  <span class="gs-overflow-menu__status" role="status" aria-live="polite">{{ status }}</span>
+      <div
+        ref="panel"
+        class="gs-overflow-menu"
+        role="menu"
+        :aria-label="label"
+        @keydown="onKeydown"
+      >
+        <template v-for="{ item, divider } in rows" :key="item.key">
+          <div v-if="divider" class="gs-overflow-menu__divider" role="separator" />
+          <button
+            type="button"
+            role="menuitem"
+            tabindex="-1"
+            :data-key="item.key"
+            :aria-label="itemName(item)"
+            :class="[
+              'gs-overflow-menu__item',
+              {
+                'gs-overflow-menu__item--danger': item.danger,
+                [`gs-overflow-menu__item--${results[item.key]}`]: results[item.key],
+              },
+            ]"
+            @click="onItemClick($event, item)"
+          >
+            <v-icon
+              v-if="itemIcon(item)"
+              :icon="itemIcon(item)"
+              size="18"
+              class="gs-overflow-menu__icon"
+              aria-hidden="true"
+            />
+            <span class="gs-overflow-menu__text">
+              <span class="gs-overflow-menu__label">{{ itemLabel(item) }}</span>
+              <span v-if="item.description" class="gs-overflow-menu__description">
+                {{ item.description }}
+              </span>
+            </span>
+          </button>
+        </template>
+      </div>
+    </v-menu>
+    <!-- In the page only while the menu is open or a result is showing: a copy needs the menu open, so the
+         region exists before its text changes, and a list of rows does not carry one per row. -->
+    <span
+      v-if="isOpen || status"
+      class="gs-overflow-menu__status"
+      role="status"
+      aria-live="polite"
+      >{{ status }}</span
+    >
+  </div>
 </template>
 
 <style lang="scss" scoped>
+// One root element, so `v-show` and `<Transition>` on the component reach the button and its status.
+.gs-overflow-menu-root {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
 .gs-overflow-menu__button {
   display: inline-flex;
   flex-shrink: 0;
@@ -352,7 +342,7 @@ onBeforeUnmount(() => {
   }
 
   &--danger {
-    color: #b3261e;
+    color: var(--ui-red-dark);
   }
 
   &--copied {
@@ -360,7 +350,7 @@ onBeforeUnmount(() => {
   }
 
   &--failed {
-    color: #b3261e;
+    color: var(--ui-red-dark);
   }
 }
 

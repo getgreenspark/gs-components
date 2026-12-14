@@ -23,6 +23,14 @@
   --ui-sky-blue: #3cafe5;
   --ui-red-20: #e5706620;
   --ui-red-soft: #fbe3df;
+  /* Text and icons for an error or a destructive action: readable on white and on --ui-red-soft. */
+  --ui-red-dark: #b3261e;
+  /* Text and icons for an active status, on --ui-green-pale. */
+  --ui-green-dark: #2c6e4f;
+  --ui-green-pale: #e3f1ea;
+  --ui-beige-light: #f4f2ed;
+  /* The backdrop behind a side sheet or dialog, and the colour of their shadows. */
+  --ui-scrim: #1a252e;
   --ui-gold: #d9b479;
 
   /* Project Colors */

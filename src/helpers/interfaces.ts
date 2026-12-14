@@ -20,3 +20,18 @@ export type GsLayoutCardContentGap = 'sm' | 'md'
 export type GsLayoutCardPadding = 'default' | 'compact' | 'spacious'
 
 export type GsEmptyStateTitleTag = 'h2' | 'h3' | 'h4'
+
+export interface GsOverflowMenuItem {
+  key: string
+  label: string
+  /** A second, smaller line under the label, e.g. the ID a Copy item copies. */
+  description?: string
+  icon?: string
+  /** A destructive action: drawn in red and set apart from the items above it by a line. */
+  danger?: boolean
+  /** Copies this text instead of emitting `select`: the item confirms in place and the menu stays open. */
+  copyText?: string
+}
+
+/** A status pill's meaning: `active` (running), `error` (the user must act) or `inactive` (paused, ended). */
+export type GsTagStatus = 'active' | 'error' | 'inactive'
