@@ -36,6 +36,17 @@ const meta: Meta<typeof GsActionCard> = {
       control: 'text',
       description: 'ARIA label for accessibility',
     },
+    variant: {
+      control: 'select',
+      options: ['outlined', 'tile'],
+      description:
+        '`outlined`: grey border, green text on hover. `tile`: off-white tile, border turns green on hover',
+    },
+    tone: {
+      control: 'select',
+      options: ['default', 'danger'],
+      description: "`danger` draws the border red, for something that needs the user's attention",
+    },
     onClick: {
       action: 'clicked',
       description: 'Event emitted when the card is clicked',
@@ -152,6 +163,61 @@ export const Selected: Story = {
       <GsActionCard v-bind="args">
         <div>Selected Card</div>
       </GsActionCard>
+    `,
+  }),
+}
+
+export const Tile: Story = {
+  args: {
+    padding: '16px',
+    variant: 'tile',
+    ariaLabel: 'Tile action card',
+  },
+  render: (args) => ({
+    components: { GsActionCard },
+    setup() {
+      return { args }
+    },
+    template: `
+      <div style="display: flex; gap: 16px">
+        <GsActionCard v-bind="args">
+          <div>Tile</div>
+        </GsActionCard>
+        <GsActionCard v-bind="args" selected>
+          <div>Selected tile</div>
+        </GsActionCard>
+        <GsActionCard v-bind="args" disabled>
+          <div>Disabled tile</div>
+        </GsActionCard>
+      </div>
+    `,
+  }),
+}
+
+export const Danger: Story = {
+  args: {
+    padding: '16px',
+    variant: 'tile',
+    tone: 'danger',
+    ariaLabel: 'Action card that needs attention',
+  },
+  render: (args) => ({
+    components: { GsActionCard },
+    setup() {
+      return { args }
+    },
+    template: `
+      <div style="display: flex; gap: 16px">
+        <GsActionCard v-bind="args">
+          <div>Needs attention</div>
+        </GsActionCard>
+        <GsActionCard v-bind="args" selected>
+          <div>Needs attention, selected</div>
+        </GsActionCard>
+        <GsActionCard v-bind="args" variant="outlined">
+          <div>Outlined, needs attention</div>
+        </GsActionCard>
+      </div>
     `,
   }),
 }

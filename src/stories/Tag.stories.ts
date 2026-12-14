@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import 'vuetify/styles'
+import '@/assets/style/fonts.css'
+import '@/assets/style/variables.css'
 import '@mdi/font/css/materialdesignicons.min.css'
 import GsTag from '@/components/GsTag.vue'
 
@@ -39,6 +42,11 @@ const meta: Meta<typeof GsTag> = {
     pill: {
       control: 'boolean',
       description: 'Fully rounded tag with more padding',
+    },
+    size: {
+      control: 'select',
+      options: ['default', 'small'],
+      description: '`small`: 12px text and tight padding, e.g. a note inside a tile',
     },
   },
   parameters: {},
@@ -113,6 +121,20 @@ export const StatusPills: Story = {
         <GsTag label="Active" background-color="status-green" pill bold />
         <GsTag label="Re-authenticate" background-color="soft-red" pill bold />
         <GsTag label="Paused" background-color="status-grey" pill bold />
+      </div>
+    `,
+  }),
+}
+
+export const Small: Story = {
+  render: () => ({
+    components: { GsTag },
+    template: `
+      <div style="display: flex; gap: 8px; align-items: center">
+        <GsTag label="1 connected" size="small" />
+        <GsTag label="1 connected" background-color="soft-green" size="small" />
+        <GsTag label="Active" background-color="status-green" size="small" pill bold />
+        <GsTag label="Default size" background-color="soft-green" />
       </div>
     `,
   }),
