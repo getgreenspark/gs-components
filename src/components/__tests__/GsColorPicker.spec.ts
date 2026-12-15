@@ -7,7 +7,7 @@ import { VColorPicker } from 'vuetify/components'
 
 import GsColorPicker from '../GsColorPicker.vue'
 
-vi.mock('@tolgee/vue', () => {
+vi.mock('@/helpers/translate', () => {
   const strings: Record<string, string> = {
     select_a_color: 'Select a color',
     clear_color: 'Clear color selection',
@@ -16,7 +16,7 @@ vi.mock('@tolgee/vue', () => {
   }
   const t = (key: string, params: Record<string, string> = {}) =>
     (strings[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => params[name] ?? '')
-  return { useTranslate: () => ({ t: computed(() => t) }) }
+  return { useLibraryTranslate: () => ({ t: computed(() => t) }) }
 })
 
 // jsdom has neither; Vuetify's overlay positioning reads them when the menu opens.

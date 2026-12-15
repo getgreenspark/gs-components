@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { VCard, VCardText, VColorPicker, VIcon, VMenu, VTextField } from 'vuetify/components'
-import { useTranslate } from '@tolgee/vue'
+import { useLibraryTranslate } from '@/helpers/translate'
 
 export type GsColorMode = 'rgb' | 'rgba' | 'hsl' | 'hsla' | 'hex' | 'hexa'
 
@@ -28,7 +28,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
 }>()
 
-const { t } = useTranslate()
+const { t } = useLibraryTranslate()
 
 const placeholderText = computed(() => props.placeholder ?? t.value('select_a_color'))
 const allowedColorModes = computed<GsColorMode[]>(() =>

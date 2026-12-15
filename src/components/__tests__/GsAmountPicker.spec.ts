@@ -7,12 +7,14 @@ import { computed, defineComponent, nextTick, ref } from 'vue'
 import GsAmountPicker from '../GsAmountPicker.vue'
 import vuetify from '@/plugins/vuetify'
 
-vi.mock('@tolgee/vue', () => {
+vi.mock('@/helpers/translate', () => {
   const strings: Record<string, string> = {
     amount_picker_other: 'Other',
     amount_picker_empty: 'Pick an amount',
   }
-  return { useTranslate: () => ({ t: computed(() => (key: string) => strings[key] ?? key) }) }
+  return {
+    useLibraryTranslate: () => ({ t: computed(() => (key: string) => strings[key] ?? key) }),
+  }
 })
 
 const presets = [

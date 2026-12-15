@@ -1,0 +1,1 @@
+{"version":3,"file":"GsOverflowMenu.vue.d.ts","sourceRoot":"","sources":["../../src/components/GsOverflowMenu.vue"],"names":[],"mappings":"AAGA,OAAO,KAAK,EAAE,kBAAkB,EAAE,MAAM,sBAAsB,CAAA;AAM9D,K,W,GACc;IACV,KAAK,EAAE,kBAAkB,EAAE,CAAA;IAC3B,+FAA+F;IAC/F,KAAK,EAAE,MAAM,CAAA;IACb,4GAA4G;IAC5G,OAAO,CAAC,EAAE,OAAO,GAAG,UAAU,CAAA;CAC/B,C;A,Q,M,Y;;;;;;;;;;wF,C;wB,O,Y;A,wB"}

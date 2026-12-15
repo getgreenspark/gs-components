@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed } from 'vue'
 import { VIcon } from 'vuetify/components'
-import { useTranslate } from '@tolgee/vue'
+import { useLibraryTranslate } from '@/helpers/translate'
+import { type CopyResult, useCopy } from '@/helpers/useCopy'
 
-const RESET_MS = 2000
-
-type CopyState = 'idle' | 'copied' | 'failed'
+type CopyState = 'idle' | CopyResult
 
 const props = withDefaults(
   defineProps<{
@@ -22,12 +21,10 @@ const emit = defineEmits<{
   (e: 'error', reason: unknown): void
 }>()
 
-const { t } = useTranslate()
+const { t } = useLibraryTranslate()
+const { results, copy: copyText } = useCopy()
 
-const state = ref<CopyState>('idle')
-let timer: ReturnType<typeof setTimeout> | undefined
-let unmounted = false
-
+const state = computed<CopyState>(() => results.value.text ?? 'idle')
 const isDisabled = computed(() => props.disabled || props.text === '')
 // An empty label counts as no label, so the button always has an accessible name.
 const iconOnly = computed(() => !props.label)
@@ -44,32 +41,12 @@ const icon = computed(
     ],
 )
 
-function show(next: CopyState) {
-  state.value = next
-  clearTimeout(timer)
-  timer = setTimeout(() => (state.value = 'idle'), RESET_MS)
-}
-
 async function copy() {
   if (isDisabled.value) return
-  try {
-    if (!navigator.clipboard?.writeText) throw new Error('Clipboard API is not available')
-    await navigator.clipboard.writeText(props.text)
-  } catch (reason) {
-    if (unmounted) return
-    show('failed')
-    emit('error', reason)
-    return
-  }
-  if (unmounted) return
-  show('copied')
-  emit('copied')
+  const outcome = await copyText('text', props.text)
+  if (outcome?.result === 'copied') emit('copied')
+  else if (outcome) emit('error', outcome.reason)
 }
-
-onBeforeUnmount(() => {
-  unmounted = true
-  clearTimeout(timer)
-})
 </script>
 
 <template>
@@ -153,7 +130,7 @@ onBeforeUnmount(() => {
   }
 
   &--failed {
-    color: var(--ui-red);
+    color: var(--ui-red-dark);
   }
 
   &:hover:not(:disabled) {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { VIcon, VInput } from 'vuetify/components'
-import { useTranslate } from '@tolgee/vue'
+import { useLibraryTranslate } from '@/helpers/translate'
 import type { Rule } from '@/helpers/validation.ts'
 
 export interface GsAmountPreset {
@@ -75,7 +75,7 @@ defineSlots<{
   'label-aside'?(): unknown
 }>()
 
-const { t } = useTranslate()
+const { t } = useLibraryTranslate()
 
 const matchesPreset = (value: number) => props.presets.some((preset) => preset.value === value)
 

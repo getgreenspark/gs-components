@@ -7,7 +7,7 @@ type __VLS_Props = {
 declare const __VLS_template: () => {
     __VLS_Slots: {
         activator?: (props: {
-            props: Record<string, any>;
+            props: Record<string, unknown>;
         }) => any;
     };
     __VLS_RootEl: HTMLDivElement;

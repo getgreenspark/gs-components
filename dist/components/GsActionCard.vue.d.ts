@@ -6,6 +6,10 @@ interface Props {
     fullWidth?: boolean;
     ariaLabel?: string;
     selected?: boolean;
+    /** `outlined`: a 2px grey border, 8px corners, green text on hover. `tile`: an off-white tile with the app's 8px corners that keeps its text colour on hover. */
+    variant?: 'outlined' | 'tile';
+    /** `danger` draws the border red, e.g. for something that needs the user's attention. */
+    tone?: 'default' | 'danger';
 }
 declare const __VLS_template: () => {
     __VLS_Slots: {
@@ -22,8 +26,10 @@ declare const __VLS_base: import('vue').DefineComponent<Props, {}, {}, {}, {}, i
     fullWidth: boolean;
     disabled: boolean;
     width: string;
+    variant: "outlined" | "tile";
     height: string;
     selected: boolean;
+    tone: "default" | "danger";
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, HTMLDivElement>;
 declare const __VLS_export: __VLS_WithSlots<typeof __VLS_base, __VLS_Slots>;
 declare const _default: typeof __VLS_export;

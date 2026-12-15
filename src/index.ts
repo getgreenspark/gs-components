@@ -1,5 +1,3 @@
-import { type App } from 'vue'
-
 import './assets/style/variables.css'
 
 import GsAlertBar from './components/GsAlertBar.vue'
@@ -9,6 +7,8 @@ import GsCodeBlock from './components/GsCodeBlock.vue'
 import GsColorPicker, { type GsColorMode } from './components/GsColorPicker.vue'
 import GsAmountPicker, { type GsAmountPreset } from './components/GsAmountPicker.vue'
 import GsMediaCard from './components/GsMediaCard.vue'
+import GsSideSheet from './components/GsSideSheet.vue'
+import GsEmptyState from './components/GsEmptyState.vue'
 import GsFilter, { type GsFilterCategory } from './components/GsFilter.vue'
 import GsTabs, { type TabItem } from './components/GsTabs.vue'
 import GsTag from './components/GsTag.vue'
@@ -21,19 +21,22 @@ import GsActionButton from './components/GsActionButton.vue'
 import type { ActionButtonItem } from './components/GsActionButton.vue'
 import GsActionCard from './components/GsActionCard.vue'
 import GsTooltip from './components/GsTooltip.vue'
+import GsOverflowMenu from './components/GsOverflowMenu.vue'
+import GsListItem from './components/GsListItem.vue'
 import GsPresetInput from './components/GsPresetInput.vue'
 import GsSimpleTable from './components/GsSimpleTable.vue'
 import type { SimpleTableColumn, SimpleTableItem } from './helpers/interfaces'
 import GsLayoutCard from './components/GsLayoutCard.vue'
 import type {
+  GsEmptyStateTitleTag,
+  GsOverflowMenuItem,
+  GsTagStatus,
   GsLayoutCardContentGap,
   GsLayoutCardPadding,
   GsLayoutCardTitleSize,
   GsLayoutCardTitleTag,
   GsLayoutCardVariant,
 } from './helpers/interfaces'
-
-import { registerPlugins } from './plugins'
 
 declare module 'vue' {
   export interface GlobalComponents {
@@ -45,6 +48,8 @@ declare module 'vue' {
     GsFilter: (typeof import('./components/GsFilter.vue'))['default']
     GsMediaCard: (typeof import('./components/GsMediaCard.vue'))['default']
     GsAmountPicker: (typeof import('./components/GsAmountPicker.vue'))['default']
+    GsSideSheet: (typeof import('./components/GsSideSheet.vue'))['default']
+    GsEmptyState: (typeof import('./components/GsEmptyState.vue'))['default']
     GsTabs: (typeof import('./components/GsTabs.vue'))['default']
     GsTag: (typeof import('./components/GsTag.vue'))['default']
     // GsSelect passes every prop, event and slot through to v-select, so it is typed as one.
@@ -56,6 +61,8 @@ declare module 'vue' {
     GsActionButton: (typeof import('./components/GsActionButton.vue'))['default']
     GsActionCard: (typeof import('./components/GsActionCard.vue'))['default']
     GsTooltip: (typeof import('./components/GsTooltip.vue'))['default']
+    GsOverflowMenu: (typeof import('./components/GsOverflowMenu.vue'))['default']
+    GsListItem: (typeof import('./components/GsListItem.vue'))['default']
     GsPresetInput: (typeof import('./components/GsPresetInput.vue'))['default']
     GsSimpleTable: (typeof import('./components/GsSimpleTable.vue'))['default']
     GsLayoutCard: (typeof import('./components/GsLayoutCard.vue'))['default']
@@ -70,6 +77,9 @@ export {
   GsMediaCard,
   GsAmountPicker,
   type GsAmountPreset,
+  GsSideSheet,
+  GsEmptyState,
+  type GsEmptyStateTitleTag,
   GsCopyButton,
   GsCodeBlock,
   GsColorPicker,
@@ -86,6 +96,10 @@ export {
   type ActionButtonItem,
   GsActionCard,
   GsTooltip,
+  GsOverflowMenu,
+  type GsOverflowMenuItem,
+  type GsTagStatus,
+  GsListItem,
   GsPresetInput,
   GsSimpleTable,
   type SimpleTableColumn,
@@ -104,6 +118,8 @@ const components = {
   GsFilter,
   GsMediaCard,
   GsAmountPicker,
+  GsSideSheet,
+  GsEmptyState,
   GsCopyButton,
   GsCodeBlock,
   GsColorPicker,
@@ -117,6 +133,8 @@ const components = {
   GsActionButton,
   GsActionCard,
   GsTooltip,
+  GsOverflowMenu,
+  GsListItem,
   GsPresetInput,
   GsSimpleTable,
   GsLayoutCard,
@@ -125,8 +143,9 @@ const components = {
 const GsComponents = {
   // App is loosely typed so consumers resolve against their own vue peer,
   // avoiding Plugin identity mismatches when the library is file-linked.
+  // It installs no plugin: the app brings its own Vuetify, and the components translate their strings
+  // with the library's own Tolgee instance, so an app's own Tolgee stays its own.
   install(app: { component: (name: string, component: unknown) => unknown }) {
-    registerPlugins(app as App)
     for (const [name, component] of Object.entries(components)) {
       app.component(name, component)
     }

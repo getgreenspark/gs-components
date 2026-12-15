@@ -1,7 +1,19 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import 'vuetify/styles'
+import '@/assets/style/fonts.css'
+import '@/assets/style/variables.css'
+import '@mdi/font/css/materialdesignicons.min.css'
 import GsTag from '@/components/GsTag.vue'
 
-const colorOptions = ['beige', 'black', 'pastel-green', 'grey', 'emerald-green', 'soft-green']
+const colorOptions = [
+  'beige',
+  'black',
+  'pastel-green',
+  'grey',
+  'emerald-green',
+  'soft-green',
+  'soft-red',
+]
 
 const meta: Meta<typeof GsTag> = {
   title: 'Components/Tags',
@@ -17,6 +29,11 @@ const meta: Meta<typeof GsTag> = {
       options: colorOptions,
       description: 'Background color of the tag',
     },
+    status: {
+      control: 'select',
+      options: [undefined, 'active', 'error', 'inactive'],
+      description: 'A status pill: sets the colour, the pill shape and bold text together',
+    },
     icon: {
       control: 'text',
       description: 'Optional path of icon (eg: /public/icons/impact_types/project_trees.svg)',
@@ -28,6 +45,11 @@ const meta: Meta<typeof GsTag> = {
     pill: {
       control: 'boolean',
       description: 'Fully rounded tag with more padding',
+    },
+    size: {
+      control: 'select',
+      options: ['default', 'small'],
+      description: '`small`: 12px text and tight padding, e.g. a note inside a tile',
     },
   },
   parameters: {},
@@ -83,4 +105,40 @@ export const SoftGreenPill: Story = {
     icon: 'mdi-heart-outline',
     pill: true,
   },
+}
+
+export const SoftRedPill: Story = {
+  args: {
+    label: 'Re-authenticate',
+    backgroundColor: 'soft-red',
+    icon: 'mdi-alert-circle-outline',
+    pill: true,
+  },
+}
+
+export const StatusPills: Story = {
+  render: () => ({
+    components: { GsTag },
+    template: `
+      <div style="display: flex; gap: 8px">
+        <GsTag label="Active" status="active" />
+        <GsTag label="Re-authenticate" status="error" icon="mdi-alert-circle-outline" />
+        <GsTag label="Paused" status="inactive" />
+      </div>
+    `,
+  }),
+}
+
+export const Small: Story = {
+  render: () => ({
+    components: { GsTag },
+    template: `
+      <div style="display: flex; gap: 8px; align-items: center">
+        <GsTag label="1 connected" size="small" />
+        <GsTag label="1 connected" background-color="soft-green" size="small" />
+        <GsTag label="Active" status="active" size="small" />
+        <GsTag label="Default size" background-color="soft-green" />
+      </div>
+    `,
+  }),
 }
