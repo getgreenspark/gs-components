@@ -132,7 +132,6 @@ watch(unreadable, (now, before) => {
 
 // The library's rules are Vuetify rules; `Rule` is only looser about what a rule may return.
 // An amount outside `min` and `max` always fails, so a typed amount says why it counts as none.
-// Not the library's minValue and maxValue rules: that module brings decimal.js with it.
 const inputRules = computed(
   () =>
     [

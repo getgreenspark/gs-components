@@ -1,13 +1,12 @@
-import { Decimal } from 'decimal.js'
 import { t } from '@/helpers/translate'
 
 export const maxTwoDecimal = (value: number): boolean => {
   // when an input is cleared, the value is null
   // rendering the input initially empty the value is undefined
-  // should be modulo 0.01 to allow for 2 decimal places
-  return value === null || value === undefined
-    ? true
-    : Number(value) >= 0 && new Decimal(Number(value)).modulo(0.01).toNumber() === 0
+  if (value === null || value === undefined) return true
+  const number = Number(value)
+  // rounding to 2 decimal places changes a number that has more
+  return Number.isFinite(number) && number >= 0 && Number(number.toFixed(2)) === number
 }
 
 export const positiveInteger = (value: number): boolean | string => {
