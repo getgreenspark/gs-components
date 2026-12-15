@@ -2,7 +2,7 @@
 import { computed, mergeProps, nextTick, onBeforeUnmount, ref, useAttrs } from 'vue'
 import { VIcon, VMenu } from 'vuetify/components'
 import type { GsOverflowMenuItem } from '@/helpers/interfaces'
-import { useLibraryTranslate } from '@/helpers/translate'
+import { t } from '@/helpers/translate'
 import { COPY_RESULT_MS, useCopy } from '@/helpers/useCopy'
 
 defineOptions({ name: 'GsOverflowMenu', inheritAttrs: false })
@@ -24,7 +24,6 @@ const emit = defineEmits<{
   (e: 'copy-error', key: string, reason: unknown): void
 }>()
 
-const { t } = useLibraryTranslate()
 const { results, copy } = useCopy()
 const attrs = useAttrs()
 
@@ -132,10 +131,10 @@ async function copyItem(item: GsOverflowMenuItem): Promise<void> {
   const outcome = await copy(item.key, item.copyText ?? '')
   if (!outcome) return
   if (outcome.result === 'copied') {
-    announce(t.value('copied'))
+    announce(t('copied'))
     emit('copied', item.key)
   } else {
-    announce(t.value('copy_failed'))
+    announce(t('copy_failed'))
     emit('copy-error', item.key, outcome.reason)
   }
 }
@@ -157,8 +156,8 @@ function onItemClick(event: MouseEvent, item: GsOverflowMenuItem): void {
 
 const itemLabel = (item: GsOverflowMenuItem): string => {
   const result = results.value[item.key]
-  if (result === 'copied') return t.value('copied')
-  if (result === 'failed') return t.value('copy_failed')
+  if (result === 'copied') return t('copied')
+  if (result === 'failed') return t('copy_failed')
   return item.label
 }
 

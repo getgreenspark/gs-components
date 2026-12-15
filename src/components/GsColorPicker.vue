@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { VCard, VCardText, VColorPicker, VIcon, VMenu, VTextField } from 'vuetify/components'
-import { useLibraryTranslate } from '@/helpers/translate'
+import { t } from '@/helpers/translate'
 
 export type GsColorMode = 'rgb' | 'rgba' | 'hsl' | 'hsla' | 'hex' | 'hexa'
 
@@ -28,19 +28,17 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
 }>()
 
-const { t } = useLibraryTranslate()
-
-const placeholderText = computed(() => props.placeholder ?? t.value('select_a_color'))
+const placeholderText = computed(() => props.placeholder ?? t('select_a_color'))
 const allowedColorModes = computed<GsColorMode[]>(() =>
   props.colorModes?.length ? props.colorModes : ['hex'],
 )
 const openLabel = computed(() =>
   props.modelValue
-    ? t.value('color_picker_open', { color: props.modelValue })
-    : t.value('color_picker_open_empty'),
+    ? t('color_picker_open', { color: props.modelValue })
+    : t('color_picker_open_empty'),
 )
 const pickerLabel = computed(() =>
-  props.label ? t.value('color_picker_for', { label: props.label }) : t.value('color_picker'),
+  props.label ? t('color_picker_for', { label: props.label }) : t('color_picker'),
 )
 
 const open = ref(false)

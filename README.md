@@ -24,9 +24,9 @@ not `mdi-svg`) with the `@mdi/font` CSS, for icon names such as `mdi-close`, and
 
 Other changes in 2.0.0 that can affect an app:
 
-- The plugin no longer installs `VueTolgee` either. The components translate their own strings with the library's
-  own Tolgee instance, so an app's own `app.use(VueTolgee, …)` keeps its instance whatever the install order. An app
-  that used the Tolgee the plugin installed (`useTranslate`, `$t`, `<T>`) must install its own.
+- The plugin no longer installs `VueTolgee` either, so an app's own `app.use(VueTolgee, …)` keeps its instance whatever
+  the install order. An app that used the Tolgee the plugin installed (`useTranslate`, `$t`, `<T>`) must install its
+  own. The components' own strings are in English and need no translation library.
 - `GsTooltip` with an `activator` slot no longer opens on a mouse click, and the click reaches the activator and the
   elements around it. Hover and focus open it as before; a touch or pen tap on an activator that is not a button, link
   or form control shows and hides it.

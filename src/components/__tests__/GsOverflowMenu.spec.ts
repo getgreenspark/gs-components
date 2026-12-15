@@ -1,19 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { computed } from 'vue'
 import vuetify from '@/plugins/vuetify'
 
 import GsOverflowMenu from '../GsOverflowMenu.vue'
 import type { GsOverflowMenuItem } from '@/helpers/interfaces'
 import GsSideSheet from '../GsSideSheet.vue'
-
-vi.mock('@/helpers/translate', () => {
-  const strings: Record<string, string> = { copied: 'Copied', copy_failed: 'Copy failed' }
-  return {
-    useLibraryTranslate: () => ({ t: computed(() => (key: string) => strings[key] ?? key) }),
-  }
-})
 
 // jsdom has neither; Vuetify's overlay positioning reads them when the menu opens.
 vi.stubGlobal('visualViewport', new EventTarget())

@@ -1,17 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { computed } from 'vue'
 import { createVuetify } from 'vuetify'
 
 import GsCodeBlock from '../GsCodeBlock.vue'
-
-vi.mock('@/helpers/translate', () => {
-  const strings: Record<string, string> = { copy: 'Copy', copied: 'Copied' }
-  return {
-    useLibraryTranslate: () => ({ t: computed(() => (key: string) => strings[key] ?? key) }),
-  }
-})
 
 const writeText = vi.fn()
 

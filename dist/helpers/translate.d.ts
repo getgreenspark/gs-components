@@ -1,14 +1,7 @@
-import { ComputedRef } from 'vue';
-import { TranslateParams } from '@tolgee/core';
-type Translate = (key: string, params?: TranslateParams) => string;
+import { default as en } from '../i18n/en.json';
 /**
- * The library's own strings, from the library's own Tolgee instance. Not `useTranslate` from
- * `@tolgee/vue`: that reads the instance installed on the app with `VueTolgee`, and installing the
- * library's there would replace an app's own Tolgee. `t` updates when the instance's language or
- * translations change.
+ * The library's own strings. They are English only, so they are looked up directly: a translation
+ * library would ship to every app that installs this one. `{name}` in a string takes the param `name`.
  */
-export declare function useLibraryTranslate(): {
-    t: ComputedRef<Translate>;
-};
-export {};
+export declare const t: (key: keyof typeof en, params?: Record<string, string | number>) => string;
 //# sourceMappingURL=translate.d.ts.map

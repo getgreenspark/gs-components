@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useLibraryTranslate } from '@/helpers/translate'
+import { t } from '@/helpers/translate'
 import GsCopyButton from './GsCopyButton.vue'
 
 const props = withDefaults(
@@ -10,8 +10,6 @@ const props = withDefaults(
   }>(),
   { variant: 'dark' },
 )
-
-const { t } = useLibraryTranslate()
 
 defineEmits<{
   (e: 'copied'): void

@@ -1,13 +1,7 @@
-<script setup lang="ts">
-import { TolgeeProvider } from '@tolgee/vue'
-</script>
-
 <template>
-  <TolgeeProvider>
-    <section class="page">
-      <h1>Greenspark Component Library</h1>
-    </section>
-  </TolgeeProvider>
+  <section class="page">
+    <h1>Greenspark Component Library</h1>
+  </section>
 </template>
 
 <style lang="scss">

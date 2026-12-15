@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { VIcon } from 'vuetify/components'
-import { useLibraryTranslate } from '@/helpers/translate'
+import { t } from '@/helpers/translate'
 import { type CopyResult, useCopy } from '@/helpers/useCopy'
 
 type CopyState = 'idle' | CopyResult
@@ -21,7 +21,6 @@ const emit = defineEmits<{
   (e: 'error', reason: unknown): void
 }>()
 
-const { t } = useLibraryTranslate()
 const { results, copy: copyText } = useCopy()
 
 const state = computed<CopyState>(() => results.value.text ?? 'idle')
@@ -30,9 +29,9 @@ const isDisabled = computed(() => props.disabled || props.text === '')
 const iconOnly = computed(() => !props.label)
 // Every state's text sits in one grid cell, so the button keeps the width of the widest one.
 const labels = computed<Record<CopyState, string>>(() => ({
-  idle: props.label || t.value('copy'),
-  copied: t.value('copied'),
-  failed: t.value('copy_failed'),
+  idle: props.label || t('copy'),
+  copied: t('copied'),
+  failed: t('copy_failed'),
 }))
 const icon = computed(
   () =>
