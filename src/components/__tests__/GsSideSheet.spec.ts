@@ -432,7 +432,7 @@ describe('GsSideSheet', () => {
       outer.setAttribute('aria-controls', 'popup')
       const popup = document.createElement('div')
       popup.id = 'popup'
-      popup.className = 'v-overlay'
+      popup.className = 'v-overlay v-overlay--active'
       const inner = document.createElement('button')
       popup.appendChild(inner)
       document.body.append(outer, popup)
@@ -463,6 +463,58 @@ describe('GsSideSheet', () => {
 
       expect(document.activeElement).toBe(opener)
     })
+
+    it('returns to the clicked control when the sheet is mounted open by that click', async () => {
+      const opener = document.createElement('button')
+      document.body.appendChild(opener)
+      // Safari: the click did not move focus, and no sheet was there to see the press. A browser still
+      // gives the click as `window.event` when Vue renders in the click's microtask; jsdom does not.
+      const click = new MouseEvent('click', { bubbles: true })
+      opener.dispatchEvent(click)
+      const current = vi.spyOn(window, 'event', 'get').mockReturnValue(click)
+      const wrapper = mountSheet()
+      current.mockRestore()
+      await settle()
+
+      await wrapper.setProps({ modelValue: false })
+      await settle()
+
+      expect(document.activeElement).toBe(opener)
+    })
+
+    it.each(['at once', 'after the first one has closed'])(
+      "returns to the first sheet's opener when a sheet opened from it closes %s",
+      async (when) => {
+        const Host = defineComponent({
+          components: { GsSideSheet },
+          setup: () => ({ list: ref(false), detail: ref(false) }),
+          template: `<button class="opener">Open</button>
+            <GsSideSheet v-model="list" title="List">
+              <button class="row" @click="list = false; detail = true">Row</button>
+            </GsSideSheet>
+            <GsSideSheet v-model="detail" title="Detail"><p>Body</p></GsSideSheet>`,
+        })
+        const host = mount(Host, { attachTo: document.body, global: mountGlobal })
+        mounted.push(host)
+        const opener = document.body.querySelector<HTMLElement>('.opener')!
+        opener.focus()
+        host.vm.list = true
+        await settle()
+        const row = document.body.querySelector<HTMLElement>('.row')!
+        row.focus()
+        row.click()
+        if (when === 'at once') {
+          await nextTick()
+        } else {
+          await vi.waitFor(() => expect(row.isConnected).toBe(false))
+          expect(dialog()?.contains(document.activeElement)).toBe(true)
+        }
+
+        host.vm.detail = false
+        await settle()
+        expect(document.activeElement).toBe(opener)
+      },
+    )
 
     it('returns to the pressed control when Safari focused a container of it instead', async () => {
       const container = document.createElement('div')
@@ -576,9 +628,11 @@ describe('GsSideSheet', () => {
         },
         template: `<GsSideSheet v-model="sheet" title="Detail">
           <button class="ask" @click="confirm = true">Delete</button>
-          <v-dialog v-model="confirm"><button class="yes" @click="onConfirm">Yes</button></v-dialog>
+          <v-dialog v-model="confirm" :retain-focus="false"><button class="yes" @click="onConfirm">Yes</button></v-dialog>
         </GsSideSheet>`,
       })
+      // No `retain-focus`: jsdom can end the enter transition before Vuetify's timer has made the dialog the
+      // only top one, and then the two focus traps pull focus from each other without end.
       const host = mount(Host, {
         attachTo: document.body,
         global: mountGlobal,

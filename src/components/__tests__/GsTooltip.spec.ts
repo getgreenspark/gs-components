@@ -143,6 +143,24 @@ describe('GsTooltip', () => {
     expect(shownText()).toBeNull()
   })
 
+  it('ignores the mouseenter a browser sends for a tap, and opens on a mouse hover after it', async () => {
+    const wrapper = mountTooltip(buttonActivator)
+    const opener = wrapper.get('.opener')
+
+    // Safari and Firefox: the event has no `sourceCapabilities` to tell it from a hover.
+    await opener.trigger('pointerenter', { pointerType: 'touch' })
+    await opener.trigger('pointerdown', { pointerType: 'touch' })
+    await opener.trigger('mouseenter')
+    await settle()
+    expect(shownText()).toBeNull()
+
+    // No click came, as when the touch became a scroll.
+    await opener.trigger('pointerenter', { pointerType: 'mouse' })
+    await opener.trigger('mouseenter')
+    await settle()
+    expect(shownText()).toBe('Order automation')
+  })
+
   it('stays closed on a tap on an activator inside an action, such as a clickable card', async () => {
     const wrapper = mount(
       {

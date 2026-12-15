@@ -307,6 +307,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   min-width: 240px;
+  // Vuetify limits the menu's height to the window, but scrolls only its own lists, cards and sheets.
+  overflow-y: auto;
   padding: 6px;
   border-radius: 12px;
   background: var(--gray-light-FF);
@@ -317,6 +319,7 @@ onBeforeUnmount(() => {
 
 .gs-overflow-menu__item {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -373,6 +376,7 @@ onBeforeUnmount(() => {
 }
 
 .gs-overflow-menu__divider {
+  flex-shrink: 0;
   height: 1px;
   margin: 4px 8px;
   background: var(--gray-light-ED);

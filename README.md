@@ -32,6 +32,8 @@ Other changes in 2.0.0 that can affect an app:
   or form control shows and hides it.
 - Every `GsActionCard` that is not `disabled` is in the tab order, and Enter and Space click it, as for a button. The
   `click` event still carries a `MouseEvent`.
+- `GsPresetInput`'s cards are one radio group: Tab reaches the checked card, arrow keys move between the cards, and
+  Space or Enter checks one. Its "Set your own" card has the `radio` role, no longer `button`.
 
 ## Usage
 
@@ -107,7 +109,7 @@ Every `vuetify/*` import is external, so the library uses the app's own Vuetify:
 Known limits of `GsSideSheet`:
 
 - It takes only its own props: `v-dialog` props such as `persistent` are passed through as attributes onto the panel and have no effect.
-- When one sheet closes and another opens in the same tick, focus returns to the first sheet's opener, not into the new sheet.
+- Keep the sheet in the page and open it with `v-model`. Safari does not focus a clicked button, so a sheet mounted already open (`v-if`) some time after the click, such as once data has loaded, cannot give focus back to that button.
 - The close button's default label is the library's own `close` string; pass `close-label` for another.
 - It reads `document` during setup, so it does not render on the server.
 

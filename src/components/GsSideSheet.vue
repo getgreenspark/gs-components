@@ -6,11 +6,21 @@
 const PRESS_MS = 1000
 let pressed: HTMLElement | null = null
 let pressedAt = 0
-let mountedSheets = 0
+
+// The sheets in the page, each with the controls to give focus back to, best first.
+interface Sheet {
+  contentEl: () => HTMLElement | undefined
+  openers: HTMLElement[]
+}
+const sheets = new Set<Sheet>()
+
+const controlAt = (target: unknown) =>
+  target instanceof Element
+    ? target.closest<HTMLElement>('button, a[href], [tabindex], [role="button"]')
+    : null
 
 function onPointerdown(event: PointerEvent) {
-  const target = event.target instanceof Element ? event.target : null
-  pressed = target?.closest<HTMLElement>('button, a[href], [tabindex], [role="button"]') ?? null
+  pressed = controlAt(event.target)
   pressedAt = Date.now()
 }
 
@@ -18,14 +28,16 @@ function onPointerup() {
   pressedAt = Date.now()
 }
 
-function watchPresses() {
-  if (mountedSheets++ > 0) return
+function watchPresses(sheet: Sheet) {
+  sheets.add(sheet)
+  if (sheets.size > 1) return
   document.addEventListener('pointerdown', onPointerdown, true)
   document.addEventListener('pointerup', onPointerup, true)
 }
 
-function unwatchPresses() {
-  if (--mountedSheets > 0) return
+function unwatchPresses(sheet: Sheet) {
+  sheets.delete(sheet)
+  if (sheets.size > 0) return
   document.removeEventListener('pointerdown', onPointerdown, true)
   document.removeEventListener('pointerup', onPointerup, true)
   pressed = null
@@ -98,7 +110,7 @@ const panelProps = () => {
 
 // The sheet is a right-anchored `v-dialog`: Vuetify traps focus, closes it on Escape or a click on the
 // scrim, blocks the page scroll, and stacks the menus and dialogs opened from it above it.
-let opener: HTMLElement | null = null
+const sheet: Sheet = { contentEl: () => dialog.value?.contentEl, openers: [] }
 
 // Every close goes through here, so that a click on the scrim or the close button during the leave
 // transition, after the parent has already closed the sheet, does not report a second close.
@@ -124,14 +136,18 @@ function onPanelKeydown(event: KeyboardEvent) {
 // `v-overlay` and `v-menu` classes; the specs for a sheet opened from a menu item cover it.
 // With no focus, as after a mouse click in Safari, the opener is the control that was pressed. So it is
 // when Safari focused a container of that control instead, such as a dialog's content (tabindex -1).
-function findOpener() {
+// A sheet mounted already open (`v-if`) was not there to see the press, so it takes the click being handled.
+// An opener inside another sheet goes away when that sheet closes, so that sheet's own openers follow it.
+function findOpeners(): HTMLElement[] {
   const focused = document.activeElement
-  const recentPress = Date.now() - pressedAt < PRESS_MS ? pressed : null
+  const recentPress =
+    (Date.now() - pressedAt < PRESS_MS ? pressed : null) ??
+    (window.event?.type === 'click' ? controlAt(window.event.target) : null)
   const focusedHoldsPress =
     !!recentPress && !!focused && focused !== recentPress && focused.contains(recentPress)
   const source = !focused || focused === document.body || focusedHoldsPress ? recentPress : focused
   pressed = null
-  if (!(source instanceof HTMLElement) || !source.isConnected) return null
+  if (!(source instanceof HTMLElement) || !source.isConnected) return []
   const overlay = source.closest('.v-overlay')
   const menuId = overlay?.classList.contains('v-menu') ? overlay.id : ''
   const activator = menuId
@@ -139,7 +155,9 @@ function findOpener() {
         (el) => el.getAttribute('aria-controls') === menuId,
       )
     : undefined
-  return activator ?? source
+  const opener = activator ?? source
+  const around = Array.from(sheets).find((other) => other.contentEl()?.contains(opener))
+  return [opener, ...(around?.openers ?? [])]
 }
 
 // A control inside a dialog that closed as the sheet opened may stay in the page, hidden (an `eager`
@@ -153,28 +171,33 @@ function isVisible(el: HTMLElement) {
   return true
 }
 
+// Vuetify has no API that says whether an element is in a closed overlay, so this reads the
+// `v-overlay--active` class; the specs for a sheet closed from a confirm dialog cover it.
+const inClosedOverlay = (el: Element) =>
+  !!el.closest('.v-overlay') && !el.closest('.v-overlay--active')
+
 // Vuetify gives focus back only to the activator slot, which a sheet opened with `v-model` has not got.
 // Focus a consumer moved elsewhere on the page stays there: it is restored only from nowhere (body), from
 // inside the sheet, or from a dialog or menu that has closed (e.g. the confirm dialog that closed it).
-// Vuetify has no API that says whether an element is in a closed overlay, so this reads the
-// `v-overlay--active` class; the specs for a sheet closed from a confirm dialog cover it.
 function restoreFocus() {
   const active = document.activeElement
-  const inClosedOverlay = !!active?.closest('.v-overlay') && !active.closest('.v-overlay--active')
   const mine =
     !active ||
     active === document.body ||
     !!dialog.value?.contentEl?.contains(active) ||
-    inClosedOverlay
-  if (opener?.isConnected && opener !== document.body && isVisible(opener) && mine) opener.focus()
-  opener = null
+    inClosedOverlay(active)
+  const opener = sheet.openers.find(
+    (el) => el.isConnected && el !== document.body && isVisible(el) && !inClosedOverlay(el),
+  )
+  if (mine) opener?.focus()
+  sheet.openers = []
 }
 
 watch(
   () => props.modelValue,
   async (open) => {
     if (open) {
-      opener = findOpener()
+      sheet.openers = findOpeners()
       return
     }
     await nextTick()
@@ -183,9 +206,9 @@ watch(
   { immediate: true },
 )
 
-onMounted(watchPresses)
+onMounted(() => watchPresses(sheet))
 onBeforeUnmount(() => {
-  unwatchPresses()
+  unwatchPresses(sheet)
   // Not at once: while the dialog is still open, its focus retention would pull focus back in.
   void nextTick(restoreFocus)
 })

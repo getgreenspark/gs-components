@@ -21,9 +21,21 @@ let pointerType = ''
 const ACTION =
   'button, a[href], input, label, [role="button"], [role="radio"], [role="checkbox"], [role="switch"]'
 
-const activatorProps = (tooltipProps: Record<string, unknown>): Record<string, unknown> =>
+const setPointerType = (event: PointerEvent) => (pointerType = event.pointerType)
+
+const activatorProps = ({
+  onMouseenter,
+  ...tooltipProps
+}: Record<string, unknown>): Record<string, unknown> =>
   mergeProps(tooltipProps, {
-    onPointerdown: (event: PointerEvent) => (pointerType = event.pointerType),
+    onPointerenter: setPointerType,
+    onPointerdown: setPointerType,
+    // A browser sends a `mouseenter` for a tap too. Vuetify ignores it only where the event has
+    // `sourceCapabilities`, which Safari and Firefox do not, so the tap would open the tooltip there.
+    onMouseenter: (event: MouseEvent) => {
+      if (pointerType === 'touch') return
+      ;(onMouseenter as ((event: MouseEvent) => void) | undefined)?.(event)
+    },
     onClick: (event: MouseEvent) => {
       const tapped = pointerType === 'touch' || pointerType === 'pen'
       pointerType = ''

@@ -34,6 +34,33 @@ const selectedIndex = computed(() => {
 
 const isCustom = ref<boolean>(false)
 
+// The cards are one radio group with one tab stop: the focused card, else the checked one, else the first.
+// Arrow keys move focus without checking, and Space or Enter checks: checking "Set your own" clears the
+// value and focuses its input, so passing over it with the arrows must not check it.
+const cards = ref<HTMLElement | null>(null)
+const focusedIndex = ref(-1)
+const tabStop = computed(() => {
+  if (focusedIndex.value !== -1) return focusedIndex.value
+  return isCustom.value ? props.presets.length : Math.max(selectedIndex.value, 0)
+})
+const STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+
+const radios = () =>
+  Array.from(cards.value?.querySelectorAll<HTMLElement>(':scope > [role="radio"]') ?? [])
+
+function onFocusin(event: FocusEvent) {
+  focusedIndex.value = radios().findIndex((radio) => radio.contains(event.target as Node))
+}
+
+function onKeydown(event: KeyboardEvent) {
+  const step = STEPS[event.key]
+  const all = radios()
+  const index = all.indexOf(event.target as HTMLElement)
+  if (!step || index === -1) return
+  event.preventDefault()
+  all[(index + step + all.length) % all.length].focus()
+}
+
 onMounted(() => {
   isCustom.value = props.modelValue ? selectedIndex.value === -1 : false
 })
@@ -60,12 +87,21 @@ function setCustomValue() {
 
 <template>
   <div class="gs-preset-input">
-    <div class="gs-preset-input__cards" role="radiogroup">
+    <div
+      ref="cards"
+      class="gs-preset-input__cards"
+      role="radiogroup"
+      @focusin="onFocusin"
+      @focusout="focusedIndex = -1"
+      @keydown="onKeydown"
+    >
       <GsActionCard
         v-for="(preset, idx) in props.presets"
         :key="preset.value"
+        :aria-checked="selectedIndex === idx && !isCustom"
         :aria-label="preset.label"
         :selected="selectedIndex === idx && !isCustom"
+        :tabindex="tabStop === idx ? 0 : -1"
         class="gs-preset-input__card"
         full-width
         padding="16px 24px"
@@ -87,10 +123,13 @@ function setCustomValue() {
         </div>
       </GsActionCard>
       <GsActionCard
-        :aria-label="$t('set_your_own')"
+        :aria-checked="isCustom"
+        :aria-label="t('set_your_own')"
         :selected="isCustom"
+        :tabindex="tabStop === props.presets.length ? 0 : -1"
         class="gs-preset-input__card"
         padding="16px 24px"
+        role="radio"
         @click="setCustomValue"
       >
         <div class="gs-preset-input__card-content gs-preset-input__card-content--custom">
