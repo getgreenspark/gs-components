@@ -1,18 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { computed, defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { VDialog, VListItem, VMenu } from 'vuetify/components'
 import vuetify from '@/plugins/vuetify'
 
 import GsSideSheet from '../GsSideSheet.vue'
-
-vi.mock('@/helpers/translate', () => {
-  const strings: Record<string, string> = { close: 'Close' }
-  return {
-    useLibraryTranslate: () => ({ t: computed(() => (key: string) => strings[key] ?? key) }),
-  }
-})
 
 const mounted: VueWrapper[] = []
 const mountGlobal = { plugins: [vuetify], stubs: { transition: false } }

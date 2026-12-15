@@ -143,8 +143,7 @@ const components = {
 const GsComponents = {
   // App is loosely typed so consumers resolve against their own vue peer,
   // avoiding Plugin identity mismatches when the library is file-linked.
-  // It installs no plugin: the app brings its own Vuetify, and the components translate their strings
-  // with the library's own Tolgee instance, so an app's own Tolgee stays its own.
+  // It installs no plugin: the app brings its own Vuetify.
   install(app: { component: (name: string, component: unknown) => unknown }) {
     for (const [name, component] of Object.entries(components)) {
       app.component(name, component)

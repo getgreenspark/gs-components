@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { VIcon, VInput } from 'vuetify/components'
-import { useLibraryTranslate } from '@/helpers/translate'
+import { t } from '@/helpers/translate'
 import type { Rule } from '@/helpers/validation.ts'
 
 export interface GsAmountPreset {
@@ -75,15 +75,13 @@ defineSlots<{
   'label-aside'?(): unknown
 }>()
 
-const { t } = useLibraryTranslate()
-
 const matchesPreset = (value: number) => props.presets.some((preset) => preset.value === value)
 
 // A typed value that equals a preset never switches to that preset; only a click on Other turns it off.
 const other = ref(props.modelValue > 0 && !matchesPreset(props.modelValue))
 
-const otherText = computed(() => props.otherLabel ?? t.value('amount_picker_other'))
-const emptyContent = computed(() => props.emptyText ?? t.value('amount_picker_empty'))
+const otherText = computed(() => props.otherLabel ?? t('amount_picker_other'))
+const emptyContent = computed(() => props.emptyText ?? t('amount_picker_empty'))
 // The result slot is checked in the template: `slots` is not reactive, so a computed would
 // keep a slot the parent added or removed later.
 const showResult = computed(() => !other.value && props.modelValue > 0)
@@ -134,18 +132,16 @@ watch(unreadable, (now, before) => {
 
 // The library's rules are Vuetify rules; `Rule` is only looser about what a rule may return.
 // An amount outside `min` and `max` always fails, so a typed amount says why it counts as none.
-// Not the library's minValue and maxValue rules: that module starts its own Tolgee instance.
+// Not the library's minValue and maxValue rules: that module brings decimal.js with it.
 const inputRules = computed(
   () =>
     [
       // As a rule too, so a form's validate() and submit agree with the message the field shows.
-      () => !unreadable.value || t.value('amount_picker_unreadable'),
-      (value: number) => value >= props.min || t.value('rules.min_value', { limit: props.min }),
+      () => !unreadable.value || t('amount_picker_unreadable'),
+      (value: number) => value >= props.min || t('rules.min_value', { limit: props.min }),
       ...props.rules,
       (value: number) =>
-        props.max === undefined ||
-        value <= props.max ||
-        t.value('rules.max_value', { limit: props.max }),
+        props.max === undefined || value <= props.max || t('rules.max_value', { limit: props.max }),
     ] as InstanceType<typeof VInput>['rules'],
 )
 

@@ -1,22 +1,8 @@
-import { computed, getCurrentScope, onScopeDispose, shallowRef, type ComputedRef } from 'vue'
-import type { TranslateParams } from '@tolgee/core'
-import tolgee from '@/plugins/tolgee'
-
-type Translate = (key: string, params?: TranslateParams) => string
+import en from '@/i18n/en.json'
 
 /**
- * The library's own strings, from the library's own Tolgee instance. Not `useTranslate` from
- * `@tolgee/vue`: that reads the instance installed on the app with `VueTolgee`, and installing the
- * library's there would replace an app's own Tolgee. `t` updates when the instance's language or
- * translations change.
+ * The library's own strings. They are English only, so they are looked up directly: a translation
+ * library would ship to every app that installs this one. `{name}` in a string takes the param `name`.
  */
-export function useLibraryTranslate(): { t: ComputedRef<Translate> } {
-  const version = shallowRef(0)
-  const subscription = tolgee.on('update', () => version.value++)
-  if (getCurrentScope()) onScopeDispose(() => subscription.unsubscribe())
-  const t = computed<Translate>(() => {
-    void version.value
-    return (key, params) => tolgee.t(key, params)
-  })
-  return { t }
-}
+export const t = (key: keyof typeof en, params: Record<string, string | number> = {}): string =>
+  en[key].replace(/\{(\w+)\}/g, (placeholder, name: string) => String(params[name] ?? placeholder))

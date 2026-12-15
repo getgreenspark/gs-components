@@ -2,20 +2,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { VForm } from 'vuetify/components'
-import { computed, defineComponent, nextTick, ref } from 'vue'
+import { defineComponent, nextTick, ref } from 'vue'
 
 import GsAmountPicker from '../GsAmountPicker.vue'
 import vuetify from '@/plugins/vuetify'
-
-vi.mock('@/helpers/translate', () => {
-  const strings: Record<string, string> = {
-    amount_picker_other: 'Other',
-    amount_picker_empty: 'Pick an amount',
-  }
-  return {
-    useLibraryTranslate: () => ({ t: computed(() => (key: string) => strings[key] ?? key) }),
-  }
-})
 
 const presets = [
   { value: 1, label: '1' },
@@ -516,13 +506,13 @@ describe('GsAmountPicker', () => {
       input.element.value = ''
       await input.trigger('input')
       await flushPromises()
-      expect(wrapper.text()).toContain('amount_picker_unreadable')
+      expect(wrapper.text()).toContain('Enter a number, with a point for decimals')
 
       validity.badInput = false
       await input.trigger('input')
       await flushPromises()
 
-      expect(wrapper.text()).not.toContain('amount_picker_unreadable')
+      expect(wrapper.text()).not.toContain('Enter a number, with a point for decimals')
       expect(field(wrapper).attributes('aria-invalid')).not.toBe('true')
     })
 
@@ -542,7 +532,7 @@ describe('GsAmountPicker', () => {
       await input.trigger('input')
       await flushPromises()
 
-      expect(wrapper.text()).not.toContain('amount_picker_unreadable')
+      expect(wrapper.text()).not.toContain('Enter a number, with a point for decimals')
       expect(wrapper.find('.v-messages').text()).not.toBe('')
       expect(input.attributes('aria-invalid')).toBe('true')
     })
@@ -566,7 +556,7 @@ describe('GsAmountPicker', () => {
 
     it('names the field "Amount" when the label is empty', () => {
       const wrapper = mountPicker({ modelValue: 3, label: '' })
-      expect(field(wrapper).attributes('aria-label')).toBe('amount_picker_amount')
+      expect(field(wrapper).attributes('aria-label')).toBe('Amount')
     })
 
     it('drops the unreadable-text message once a preset replaces the text', async () => {
@@ -583,7 +573,7 @@ describe('GsAmountPicker', () => {
       await flushPromises()
 
       expect(field(wrapper).element.value).toBe('2')
-      expect(wrapper.text()).not.toContain('amount_picker_unreadable')
+      expect(wrapper.text()).not.toContain('Enter a number, with a point for decimals')
       expect(field(wrapper).attributes('aria-invalid')).not.toBe('true')
     })
 
@@ -921,8 +911,8 @@ describe('GsAmountPicker', () => {
     it('names the group and the field "Amount" when no label is given', () => {
       const wrapper = mountPicker({ modelValue: 3, label: undefined })
 
-      expect(wrapper.find('[role="group"]').attributes('aria-label')).toBe('amount_picker_amount')
-      expect(field(wrapper).attributes('aria-label')).toBe('amount_picker_amount')
+      expect(wrapper.find('[role="group"]').attributes('aria-label')).toBe('Amount')
+      expect(field(wrapper).attributes('aria-label')).toBe('Amount')
     })
 
     it('names the field after the label by default', () => {

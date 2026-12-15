@@ -47,7 +47,7 @@ function unwatchPresses(sheet: Sheet) {
 <script setup lang="ts">
 import { mergeProps, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from 'vue'
 import { VDialog, VIcon } from 'vuetify/components'
-import { useLibraryTranslate } from '@/helpers/translate'
+import { t } from '@/helpers/translate'
 import { SlotBox } from '@/helpers/slotHasContent'
 
 // Extra attributes: `role` and `aria-*` go to the dialog root, which is the element with the dialog role.
@@ -94,7 +94,6 @@ defineSlots<{
   footer?(): unknown
 }>()
 
-const { t } = useLibraryTranslate()
 const titleId = useId()
 const attrs = useAttrs()
 const dialog = ref<{ contentEl?: HTMLElement } | null>(null)

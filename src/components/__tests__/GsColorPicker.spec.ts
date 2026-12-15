@@ -1,23 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { computed } from 'vue'
 import { createVuetify } from 'vuetify'
 import { VColorPicker } from 'vuetify/components'
 
 import GsColorPicker from '../GsColorPicker.vue'
-
-vi.mock('@/helpers/translate', () => {
-  const strings: Record<string, string> = {
-    select_a_color: 'Select a color',
-    clear_color: 'Clear color selection',
-    color_picker_open: 'Open color picker. Current color: {color}',
-    color_picker_open_empty: 'Open color picker. No color selected',
-  }
-  const t = (key: string, params: Record<string, string> = {}) =>
-    (strings[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => params[name] ?? '')
-  return { useLibraryTranslate: () => ({ t: computed(() => t) }) }
-})
 
 // jsdom has neither; Vuetify's overlay positioning reads them when the menu opens.
 vi.stubGlobal('visualViewport', undefined)
