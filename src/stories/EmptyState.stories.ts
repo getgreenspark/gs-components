@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { VIcon } from 'vuetify/components'
 
 import 'vuetify/styles'
 import '@/assets/style/fonts.css'
@@ -37,7 +38,7 @@ export const Default: Story = {}
 
 export const WithIllustrationAndActions: Story = {
   render: (args) => ({
-    components: { GsEmptyState, GsButton },
+    components: { GsEmptyState, GsButton, VIcon },
     setup: () => ({ args }),
     template: `
       <GsEmptyState v-bind="args">
